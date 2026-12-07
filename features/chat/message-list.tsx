@@ -1,0 +1,218 @@
+"use client";
+
+import { useState } from "react";
+import {
+  LoaderCircle,
+  Network,
+  Paperclip,
+  Pencil,
+  RotateCcw,
+  User,
+} from "lucide-react";
+import type { ChatMessage } from "@/lib/types/chat";
+import { useChat } from "./chat-provider";
+import { MessageContent } from "./message-content";
+import { CopyButton } from "@/components/ui/copy-button";
+
+function Message({
+  message,
+  lastAssistant,
+}: {
+  message: ChatMessage;
+  lastAssistant: boolean;
+}) {
+  const { targets, streaming, target, editMessage, regenerate } = useChat();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(message.content);
+  const isAssistant = message.role === "assistant";
+  const author = isAssistant
+    ? (targets.find((item) => item.id === message.targetId)?.name ??
+      "دستیار آزمایشی")
+    : "شما";
+  const canGenerate = !streaming && target?.status === "available";
+
+  return (
+    <article
+      className={`chat-message ${isAssistant ? "assistant-message" : "user-message"}`}
+      aria-label={isAssistant ? "پاسخ دستیار" : "پیام شما"}
+      data-message-id={message.id}
+    >
+      <div
+        className={`message-avatar ${isAssistant ? "assistant-avatar" : ""}`}
+      >
+        {isAssistant ? (
+          <Network size={18} aria-hidden="true" />
+        ) : (
+          <User size={18} aria-hidden="true" />
+        )}
+      </div>
+      <div className="message-body">
+        <div className="message-author">
+          <strong dir="auto">{author}</strong>
+          {isAssistant && (
+            <span className="target-kind" dir="ltr">
+              Mock
+            </span>
+          )}
+          {message.status === "stopped" && (
+            <span className="message-status">متوقف شد</span>
+          )}
+        </div>
+        {editing ? (
+          <form
+            className="message-edit"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (draft.trim() && canGenerate) {
+                editMessage(message.id, draft);
+                setEditing(false);
+              }
+            }}
+          >
+            <label className="sr-only" htmlFor={`edit-${message.id}`}>
+              ویرایش پیام
+            </label>
+            <textarea
+              id={`edit-${message.id}`}
+              rows={4}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              maxLength={12000}
+              required
+              dir="auto"
+            />
+            <p className="field-hint">
+              با ذخیره، پیام‌ها و پاسخ‌های بعد از این پیام جایگزین می‌شوند.
+            </p>
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setEditing(false)}
+              >
+                انصراف از ویرایش
+              </button>
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={!draft.trim() || !canGenerate}
+              >
+                ذخیره و پاسخ مجدد
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {message.content &&
+              (isAssistant ? (
+                <MessageContent content={message.content} />
+              ) : (
+                <p className="user-content" dir="auto">
+                  {message.content}
+                </p>
+              ))}
+            {message.attachments && message.attachments.length > 0 && (
+              <div className="attachment-list">
+                {message.attachments.map((file) => (
+                  <span className="attachment-chip" key={file.id}>
+                    <Paperclip size={14} aria-hidden="true" />
+                    <span dir="auto">{file.name}</span>
+                    <small>نمایشی</small>
+                  </span>
+                ))}
+              </div>
+            )}
+            {message.status === "streaming" && (
+              <div className="streaming-indicator" role="status">
+                <LoaderCircle size={15} className="spin" aria-hidden="true" />
+                {message.content
+                  ? "در حال نوشتن پاسخ آزمایشی…"
+                  : "در حال آماده‌سازی پاسخ آزمایشی…"}
+              </div>
+            )}
+            {message.status === "error" && (
+              <div className="message-error" role="alert">
+                <p>{message.error}</p>
+                {lastAssistant && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={!canGenerate}
+                    onClick={() => regenerate(message.id)}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    تلاش دوباره
+                  </button>
+                )}
+              </div>
+            )}
+            {isAssistant &&
+              !message.content &&
+              message.status === "complete" && (
+                <p className="empty-response">
+                  پاسخ آزمایشی خالی بود. می‌توانید دوباره تلاش کنید.
+                </p>
+              )}
+            {isAssistant &&
+              !message.content &&
+              message.status === "stopped" && (
+                <p className="empty-response">
+                  تولید پاسخ قبل از دریافت متن متوقف شد.
+                </p>
+              )}
+            <div className="message-actions">
+              <CopyButton
+                text={message.content}
+                label={isAssistant ? "کپی پاسخ" : "کپی پیام"}
+                disabled={!message.content || message.status === "streaming"}
+              />
+              {!isAssistant && (
+                <button
+                  type="button"
+                  className="text-action"
+                  disabled={!canGenerate}
+                  onClick={() => {
+                    setDraft(message.content);
+                    setEditing(true);
+                  }}
+                >
+                  <Pencil size={14} aria-hidden="true" />
+                  ویرایش پیام
+                </button>
+              )}
+              {isAssistant && lastAssistant && message.status !== "error" && (
+                <button
+                  type="button"
+                  className="text-action"
+                  disabled={!canGenerate}
+                  onClick={() => regenerate(message.id)}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  تولید مجدد
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export function MessageList() {
+  const { active } = useChat();
+  const lastAssistantId = active.messages.findLast(
+    (message) => message.role === "assistant",
+  )?.id;
+  return (
+    <div className="message-list" aria-label="پیام‌های گفتگو">
+      {active.messages.map((message) => (
+        <Message
+          key={message.id}
+          message={message}
+          lastAssistant={message.id === lastAssistantId}
+        />
+      ))}
+    </div>
+  );
+}

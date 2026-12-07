@@ -1,0 +1,61 @@
+"use client";
+
+import { Children, isValidElement, type ReactNode } from "react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeHighlight from "rehype-highlight";
+import { CopyButton } from "@/components/ui/copy-button";
+
+function textContent(children: ReactNode): string {
+  return Children.toArray(children)
+    .map((child) =>
+      typeof child === "string" || typeof child === "number"
+        ? String(child)
+        : isValidElement<{ children?: ReactNode }>(child)
+          ? textContent(child.props.children)
+          : "",
+    )
+    .join("");
+}
+
+function CodeBlock({ children }: { children?: ReactNode }) {
+  const child = Children.toArray(children)[0];
+  const className = isValidElement<{ className?: string }>(child)
+    ? (child.props.className ?? "")
+    : "";
+  const language = /language-([\w-]+)/.exec(className)?.[1] ?? "text";
+  return (
+    <div className="code-block" dir="ltr">
+      <div className="code-header">
+        <span>{language}</span>
+        <CopyButton
+          text={textContent(children).replace(/\n$/, "")}
+          label="کپی کد"
+        />
+      </div>
+      <pre>{children}</pre>
+    </div>
+  );
+}
+
+export function MessageContent({ content }: { content: string }) {
+  return (
+    <div className="message-markdown" dir="auto">
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeHighlight]}
+        skipHtml
+        components={{
+          pre: CodeBlock,
+          a: ({ children, href }) => (
+            <a href={href} target="_blank" rel="noopener noreferrer">
+              {children}
+            </a>
+          ),
+        }}
+      >
+        {content}
+      </Markdown>
+    </div>
+  );
+}

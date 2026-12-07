@@ -1,0 +1,186 @@
+# OmniDesk
+
+A personal OmniRoute workspace built with Next.js App Router, TypeScript, Tailwind CSS, Lucide, and a locally served Vazirmatn variable font. Source folders live at the repository root; there is no `src/` directory.
+
+## Run locally
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000. `/` redirects to `/chat`.
+
+## Validation
+
+```sh
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Current scope: Plan 7
+
+- Persian RTL content with the desktop sidebar on the left.
+- Dark theme tokens, typography, application layout, and an interactive mock chat.
+- Desktop sidebar collapse, collapsed navigation tooltips, and mobile drawer.
+- Native modal dialogs with Escape dismissal, focus containment and restoration.
+- Active route navigation, skip link, reduced-motion support, and a 404 page.
+- Future features are clearly marked “coming soon” and have no active links.
+- Searchable model/combo picker with provider groups, favorites, keyboard navigation, loading, no-match, and error states.
+- Browser-local conversations, sample code conversation, prompt starters, and per-conversation drafts/parameters.
+- Abortable streaming, stop, edit-and-resend, regenerate, request errors with retry, and empty responses.
+- Safe Markdown/GFM rendering, syntax highlighting, message/code copy with feedback.
+- Mock attachment metadata with removal, count/size limits, and no file-content reads or uploads.
+- Conversation details drawer, parameter validation, and a one-shot normal/error/empty response simulator.
+- `/chats`: search titles/message text/drafts, pin/unpin, rename, archive/restore, delete, last activity, and empty states.
+- `/prompts`: create/edit/delete templates, search, category filters, copy, and use in a new unsent chat draft.
+- Archive/delete confirmations, controlled forms, inline validation, keyboard dismissal, and focus restoration.
+- Versioned local storage with validated reads, interrupted-stream recovery, and visible storage failure states.
+- `/gateway`: mock connection status, scenario testing/cancellation, provider summaries/details, model/combo counts, sample activity, loading, unavailable, empty and error states.
+- `/settings/connection`: controlled name/base URL form, inline validation, save/cancel, a disabled masked placeholder API-key field, and saved-configuration-only tests.
+- Shared Gateway state across the overview, connection page and sidebar; every simulated connected/failed state explicitly carries a Mock label.
+- `/gateway/providers`: read-only provider cards, name/ID search, status filter, related models, details, metadata and sample errors.
+- `/gateway/models`: independent model list, combined provider/capability/status/favorite filters, model details, copy ID, and start a new chat with an available target.
+- Model favorites are shared with the chat picker and persisted separately; comparison supports 2–4 models and displays unknown data explicitly.
+- Catalog loading/error/empty simulations, retry, cancellable obsolete loads, generic provider/model fallbacks, and responsive details/comparison dialogs.
+- `/gateway/combos`: separate combo cards, name/member/provider search, strategy/status filters, member ordering, details and missing-metadata states.
+- Explicitly marked local Prototype create/edit forms with validation, save/cancel, storage fallback and shared chat-picker state.
+- Educational route/fallback previews with primary/fallback scenarios, cancellation and no real request traces.
+- `/analytics`: working time/status/target/provider/request-ID filters, request/token/latency/error KPIs, three charts with exact value tables, model/combo and provider breakdowns, and latest request details.
+- `/logs`: the same mock records and combined filters, 10/20/50-row pagination, metadata/error/trace details, request-ID copy, and payload reveal/hide controls (hidden by default on every open).
+- Independent loading, error, successfully loaded empty report, no matching records, and data-unavailable scenarios; abortable reloads prevent obsolete results.
+
+All targets, sample messages, and responses are explicitly **Mock**. Responses are canned text, not model inference. Generation parameters are stored locally but do not alter the canned output. The combo strategy is sample metadata; no routing/fallback executes. Real usage and latency remain unavailable; the observability pages show a separate, clearly labeled sample dataset.
+
+Conversations, drafts, generation parameters, and prompts are stored **only in this browser** under `omnidesk.workspace.v1`; no account or cloud synchronization occurs. Writes are debounced by 300 ms and flushed on page hide. Streams interrupted by reload are restored as stopped. Concurrent-tab synchronization is not implemented; use one active workspace tab.
+
+Storage read failures (including invalid or incompatible JSON) preserve the old value and use temporary in-memory state with a visible notice. Write failures keep the UI usable and offer a save retry. Clearing site data clears the workspace. Sample fixtures are seeded only for a fresh workspace, so deleted samples do not return on reload.
+
+Switching conversations or starting a new one stops an active stream and preserves its partial output. Editing an earlier user turn replaces subsequent turns; the edit form explains this. Retry/regenerate controls operate only on the latest assistant turn, preserving earlier history. A custom conversation name survives later sends and edits. Archived chats are hidden from the sidebar and can be restored from history. Archiving/deleting the active chat selects another available chat or creates a blank one.
+
+Using a prompt always creates a new unsent draft and preserves existing drafts. Prompt deletions do not delete conversations already started with that text. Real OmniRoute integration remains for later plans. No prompts, file contents, or credentials leave the browser.
+
+## Mock Analytics and Request Logs
+
+`lib/adapters/mock/observability.ts` implements the internal `ObservabilityAdapter` without network calls. Both routes read the same 150 authored records, independently of connection tests, conversations, local combo prototypes and Route Preview. Neither chat nor previews create log entries. Leaving a route resets its filters, pagination, scenario and selected record; nothing in observability is persisted.
+
+The sample clock is fixed at **2026-12-07 17:00 UTC**, with 30 days of coverage starting **2026-11-07 17:00 UTC**. The UI shows these boundaries. The 24-hour, 7-day and 30-day filters are relative to this sample clock, not the computer clock. Custom dates use Gregorian UTC calendar days, include the end day, validate order/coverage, and clip the first/last day to the available coverage. Charts use 4-hour buckets for windows of at most a day, otherwise 24-hour buckets beginning at the selected window start. Only the last bucket includes its upper boundary. Keyboard-accessible exact-value tables include both boundaries and coverage counts.
+
+All filters combine before aggregation and pagination. Request counts include every selected status. Token totals sum only **explicitly provided total tokens**; missing/partial token records are excluded and coverage is shown. Input-only usage never implies a total. Average/median latency use only recorded latency, including recorded zero. Error rate is `errors / (success + error)`; cancelled/unknown statuses are excluded and the denominator is displayed. Missing values are distinct from zero. An empty chart bucket has zero requests/tokens and an unavailable error rate, since its denominator is empty. Breakdowns count the logged target/provider only; missing fields form an explicit unavailable group.
+
+Details render only recorded metadata/errors/trace. The Balanced sample `mock-req-0003` contains an explicitly authored fallback trace; other records do not inherit routes from combo membership. Internal row keys never replace absent request IDs. Prompt/response text is mounted only after reveal, rendered as plain text, and reset to hidden when closing/reopening a drawer. This UI control is not an authorization or encryption boundary: these fixtures ship in the client bundle. A real integration needs server-side access controls and a verified log contract in Plan 9.
+
+## Mock Providers and Models
+
+`lib/adapters/mock/catalog.ts` loads the read-only catalog without network calls. Model identities/statuses/capabilities derive from the existing chat fixtures. Context-window values and extra provider/model metadata are illustrative Mock data, not specifications of actual vendor models. Generic records omit display names and metadata to exercise ID fallbacks and unknown states. Providers cannot be added, edited or removed; no management API is assumed.
+
+Search and provider, capability, availability and favorite filters combine. Provider cards and details can open `/gateway/models?provider=<id>` with an initial provider filter. Independent models are separate from combos. Details include exact IDs, copy feedback, available metadata, and explicit unknown values. Selecting an available model starts a fresh chat and preserves existing conversation drafts; this action is disabled while another response is streaming.
+
+Favorites live under `omnidesk.model-favorites.v1` and immediately update the chat picker's favorites group. Empty favorites remain empty after reload. Invalid storage is preserved with session-only fallback; failed writes show a retry action. The existing conversation and Gateway settings schemas are unchanged.
+
+Comparison selections stay local to the Models page, support up to four models, and survive filtering. Reloading the catalog or leaving the page resets them. The comparison contains only IDs, provider, availability, context window, declared capabilities and metadata; it never ranks quality, price or speed, and missing capabilities are not treated as proof of non-support.
+
+## Mock Combos workspace
+
+Combo records in `lib/adapters/mock/combo-data.ts` are separate from independent models and feed the chat target list. The four baseline examples cover available fallback, available with unknown strategy, unavailable, and missing metadata. Absent strategy/member data remains unknown; no members or routing strategy are inferred from the name. The Gateway Overview counts baseline mock combos only, excluding local prototypes.
+
+Create/edit controls are explicitly **Prototype · Mock** and never call management endpoints. They save local overrides under `omnidesk.combo-prototypes.v1`, leaving conversation, favorite and connection-setting schemas unchanged. Editing a sample preserves its ID and creates a local override; new records use `local/combo/<uuid>` IDs. Names must be unique, and the UI prototype accepts 1–6 distinct known mock members. Its “available” mode requires available mock members; these are prototype form constraints, not claims about OmniRoute validation. Member order is controlled and editable. Prototype capabilities remain unknown instead of inheriting stale capabilities from an edited example.
+
+Prototypes appear in the combo group of the chat picker and can start a new canned-response chat without overwriting the previous draft. Edits and creation are disabled while a response is streaming. Local records survive reload; malformed storage is preserved with a temporary fallback, and write failures offer retry. Demo empty/error catalog states do not delete stored prototypes. User-authored combo names are escaped before being included in canned Markdown responses.
+
+Route previews are isolated educational examples from `lib/adapters/mock/combo-preview.ts`, not gateway log events. They author a primary success or first-member failure/second-member success example for a declared sample strategy. Missing/unsupported strategy or unavailable/unresolved members disable previews. Priority and round-robin examples only show an authored first-member choice; no real rotation, routing, timing, token accounting or fallback execution exists. Preview results are abortable, discarded on close/cancel and never saved as request traces. Chat itself never executes the depicted routing.
+
+## Mock Gateway and connection settings
+
+The Gateway adapter never uses `fetch`, WebSocket, or any real endpoint. The successful, failed, unknown and empty scenarios exist solely to test UI behavior. Successful counts and provider names come from mock fixtures shared with the chat target catalog. Installed version, real request counts, latency and error rate stay unavailable. Combo routing and provider management do not execute.
+
+Only the display name and validated base URL are saved under `omnidesk.gateway-settings.v1`. URLs must use HTTP(S) and cannot contain credentials, query parameters or fragments. The example URL is not an asserted OmniRoute default. The API-key field is a disabled, masked `demo-placeholder`; users cannot enter real credentials. No key, authentication flag, last-check result or simulated connected status is persisted.
+
+Connection tests use the **saved** configuration. Unsaved edits disable testing. Saving clears previous simulated results; cancel aborts a pending test and discards stale completion. Reload retains the name/URL but resets status to unchecked. Read failures preserve old storage and use session-only settings; write failures are visible and can be retried by saving again. Gateway settings have a separate storage key so the Plan 3 conversation schema is unchanged.
+
+`lib/types/gateway.ts` defines internal UI types, not a verified OmniRoute API contract. Before real integration, verify the installed gateway version and supported endpoints. Keep future credentials in server-only environment variables, never `NEXT_PUBLIC_*` variables.
+
+## Structure
+
+```text
+app/                     Root layout, styles, metadata, routes
+  (workspace)/           Shared workspace shell
+    chat/                Interactive mock chat route
+    chats/               Conversation management
+    prompts/             Prompt Library
+    analytics/           Mock usage KPIs, charts and breakdowns
+    logs/                Mock request table, filters and pagination
+    gateway/             Mock Gateway Overview
+      providers/         Read-only provider catalog
+      models/            Model catalog, filters, favorites and comparison
+      combos/            Combo cards, details, local prototype editor
+    settings/connection/ Mock connection settings form
+components/layout/       Application shell and navigation
+components/ui/           Shared modal, copy button, and status badge
+features/chat/           Chat state, composer, picker, messages, details, styles
+features/conversations/  History, filters, rename/archive/delete confirmations
+features/prompts/        Prompt cards, filters, editor and delete confirmation
+features/workspace/      Shared collection-page styling
+features/gateway/        Shared Gateway state, overview, connection form, test controls
+features/catalog/        Catalog loading, lists, filters, details, comparison
+features/combos/         Local combo state/editor, member lists, educational route preview
+features/observability/  Analytics/log views, shared filters, details and loading states
+lib/adapters/mock/       Typed fixtures and abortable mock stream
+lib/adapters/local-workspace.ts  Validated browser storage boundary
+lib/adapters/local-gateway.ts    Non-secret connection preferences only
+lib/adapters/local-model-favorites.ts  Model favorite IDs only
+lib/adapters/local-combos.ts  Validated local combo overrides only
+lib/adapters/            UI data boundary and unconfigured gateway state
+lib/types/               Internal domain types
+lib/navigation.ts        Available and planned navigation
+lib/observability-utils.ts  Time windows, filtering, aggregation, buckets and breakdowns
+```
+
+## Manual acceptance checks
+
+- Desktop: collapse and expand the sidebar; inspect the active chat item and tooltips.
+- Mobile (below 768px): open the drawer, dismiss with Escape, backdrop, close button, or chat link; check focus returns to the trigger.
+- Open the help dialog from the header and sidebar; verify focus stays inside until dismissal.
+- Tab from the start of the page to reveal the skip link and reach the main content.
+- Check 320px, 768px, and 1440px widths for horizontal overflow and usable navigation.
+- Confirm the gateway says “unchecked” and planned features are not active links.
+- Pick a starter; verify it fills the composer. Enter sends; Shift+Enter adds a newline. Empty sends are disabled.
+- Open the model picker; search by provider/name, inspect no-match and unavailable/unknown options, and select a combo with the keyboard.
+- Send a code prompt; inspect Markdown, highlighting, and message/code copy feedback.
+- Stop before and during streaming, regenerate, and edit a user message. Confirm no stale chunks appear after stopping or changing conversations.
+- Open conversation details; validate parameters, cancel changes, and simulate a one-shot error/empty response. Retry/regenerate should then succeed normally.
+- Attach and remove sample files; verify the three-file and 10 MiB limits and the explicit metadata-only notice.
+- Check composer visibility, horizontal overflow, model picker, and details drawer at mobile widths.
+- `/chats`: search by title/content, pin/unpin, rename with validation, cancel/confirm archive and delete, restore, and check reload persistence.
+- Delete/archive the active chat while a response is streaming; verify a valid replacement chat and no stale stream updates.
+- `/prompts`: create/edit/cancel/delete, filter categories, search, and copy exact template text.
+- Use a prompt from the library; verify a new unsent draft, preserved previous draft, and correct navigation.
+- Reload after deleting samples/all templates; verify deleted fixtures do not reappear and empty states work.
+- Check corrupted storage and quota failures; verify visible fallback, preservation of unreadable old data, and save retry where available.
+- `/settings/connection`: validate empty/invalid URLs and credential/query/fragment rejection, save/cancel, reload persistence and disabled API-key placeholder.
+- Test all four Gateway scenarios; verify loading, cancel, retry, provider details, sidebar synchronization and no stale data after failed tests or changed settings.
+- Confirm simulated connection results reset on reload; unknown, no-data and actual-data-unavailable states remain distinct.
+- Check Gateway pages at 320/390/768/1024/1440px, mobile navigation dismissal and no horizontal overflow.
+- Inspect browser requests during every scenario: only local app assets/navigation should load; the configured base URL must never be contacted.
+- `/gateway/providers`: search/filter, inspect ready/degraded/unavailable/unknown records, copy IDs, view metadata/errors and open the related model filter.
+- `/gateway/models`: combine every filter, check no-match states, inspect generic models with missing metadata, and verify unavailable/unknown chat actions are disabled.
+- Add/remove model favorites, inspect the chat picker, reload and verify persistence; exercise corrupt/quota storage fallback and retry.
+- Select 2–4 models, verify the fifth is disabled, compare known/unknown fields, clear selections and check focus containment/Escape.
+- Start a model chat and verify the prior draft remains intact; verify the action is disabled during streaming.
+- Check both catalog pages at 320/390/768/1024/1440px, details drawers, horizontal comparison scrolling and absence of blank document overflow.
+- `/gateway/combos`: search by name/member/provider, combine status/strategy filters and inspect missing strategy/members/metadata without an invented route.
+- Create/edit/cancel a Prototype; validate duplicate names, required members and unavailable-member guards, reorder members and verify reload persistence.
+- Run primary/fallback educational previews, cancel and close during loading; verify stale steps do not appear after reopening.
+- Select a local combo in chat; verify the combo discriminator, member/strategy context, preserved old draft and disabled editing during streaming.
+- Verify corrupt/quota storage fallback and retry, plus loading/error/empty catalog scenarios without deleting prototypes.
+- Check combo cards, drawer and editor at 320–1440px; inspect network requests to verify no real routing or management calls.
+- `/analytics`: combine 24h/7d/30d/custom time windows with status, model/combo, provider and request-ID filters; verify KPIs, charts, exact-value tables, breakdowns and latest requests use the same rows.
+- Validate custom reversed, empty and outside-coverage dates; verify inclusive end days and clipping to the sample clock/coverage.
+- `/logs`: use 10/20/50 rows per page, traverse first/last pages, and filter while on later pages; verify pagination resets and every result matches all filters.
+- Inspect unknown-ID, missing token total/latency, recorded zero, failed/cancelled and explicit fallback records; copy IDs and check missing fields are never inferred.
+- Reveal/hide sample prompt/response, close/reopen and switch records; verify payload is always initially hidden, keyboard focus is contained/restored, and Escape/backdrop work.
+- Simulate loading/error/empty/unavailable, change scenarios rapidly and navigate away during a load; verify no stale data or fabricated zero KPIs.
+- Check analytics, log table scrolling, chart value tables, pagination and detail drawer at 320/390/768/1024/1440px; verify no body overflow or external/network mutation calls.
+
+Plan 8 will complete Settings & Preferences (general, defaults, appearance and capabilities) with local validation and save/cancel behavior. Continue only after review of Plan 7.
