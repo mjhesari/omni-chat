@@ -34,31 +34,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ? t("چت جدید")
       : active.title;
   const pageTitle =
-    pathname === "/chats"
-      ? "گفتگوها"
-      : pathname === "/gateway"
-        ? "نمای کلی Gateway"
-        : pathname === "/gateway/providers"
-          ? "ارائه‌دهندگان"
-          : pathname === "/gateway/models"
-            ? "مدل‌ها"
-            : pathname === "/gateway/combos"
-              ? "کامبوها"
-              : pathname === "/analytics"
-                ? "تحلیل مصرف"
-                : pathname === "/logs"
-                  ? "گزارش درخواست‌ها"
-                  : pathname === "/settings"
-                    ? "تنظیمات"
-                    : pathname === "/settings/appearance"
-                      ? "ظاهر و دسترس‌پذیری"
-                      : pathname === "/settings/capabilities"
-                        ? "نمایش قابلیت‌ها"
-                        : pathname === "/settings/connection"
-                          ? "تنظیم اتصال"
-                          : pathname === "/prompts"
-                            ? "کتابخانه پرامپت"
-                            : conversationTitle;
+    pathname === "/projects"
+      ? t("پروژه‌های محلی", "Local projects")
+      : pathname.startsWith("/agent/")
+        ? t("بررسی پروژه", "Project inspection")
+        : pathname === "/chats"
+          ? "گفتگوها"
+          : pathname === "/gateway"
+            ? "نمای کلی Gateway"
+            : pathname === "/gateway/providers"
+              ? "ارائه‌دهندگان"
+              : pathname === "/gateway/models"
+                ? "مدل‌ها"
+                : pathname === "/gateway/combos"
+                  ? "کامبوها"
+                  : pathname === "/analytics"
+                    ? "تحلیل مصرف"
+                    : pathname === "/logs"
+                      ? "گزارش درخواست‌ها"
+                      : pathname === "/settings"
+                        ? "تنظیمات"
+                        : pathname === "/settings/appearance"
+                          ? "ظاهر و دسترس‌پذیری"
+                          : pathname === "/settings/capabilities"
+                            ? "نمایش قابلیت‌ها"
+                            : pathname === "/settings/connection"
+                              ? "تنظیم اتصال"
+                              : pathname === "/prompts"
+                                ? "کتابخانه پرامپت"
+                                : conversationTitle;
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");

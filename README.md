@@ -15,6 +15,8 @@ Persian RTL and English LTR are available under **Settings → General → Inter
 
 See [connection and language settings](docs/settings-and-language.md), [live chat](docs/live-chat.md), [live management](docs/live-management.md) and [the management plan](docs/management-plan.md).
 
+The new `/projects` page pairs with a separately launched, read-only Local Agent. It supports one selected workspace, text preview/search and durable structure inspections. See [Local Agent setup and boundaries](docs/local-agent.md). M1 does not yet use an AI model, change project files or execute project commands.
+
 ## Validation
 
 ```sh

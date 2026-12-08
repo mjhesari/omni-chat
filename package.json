@@ -15,7 +15,15 @@
     "test:management": "playwright test --config playwright.management.config.ts",
     "test:ui": "playwright test",
     "check:settings": "node scripts/check-settings.mjs",
-    "test:settings": "playwright test --config playwright.settings.config.ts"
+    "test:settings": "playwright test --config playwright.settings.config.ts",
+    "build:agent": "node scripts/build-agent.mjs",
+    "agent": "node packages/local-agent/dist/cli.js",
+    "test:agent": "node --test tests/agent/*.test.mjs",
+    "prebuild": "npm run build:protocol",
+    "predev": "npm run build:protocol",
+    "test:agent:ui": "playwright test --config playwright.agent.config.ts",
+    "build:protocol": "node scripts/build-agent.mjs --protocol-only",
+    "pretypecheck": "npm run build:protocol"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "5.3.1",
@@ -38,5 +46,8 @@
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

@@ -1,5 +1,7 @@
 # OmniDesk architecture audit
 
+**Historical extraction before Local Agent M1.** This package preserves the reviewed baseline. Subsequent runtime/pairing/SQLite/project features are documented in the [M1 implementation report](../phase-1-architecture/m1-report.md) and [current Local Agent runbook](../local-agent.md); baseline statements about their absence are not current status.
+
 **Scope:** repository working tree inspected on 2026-12-08, based on Git HEAD `6db2887` plus existing uncommitted implementation changes. This describes the working tree, not just that commit. No application code was changed for this extraction.
 
 OmniDesk is a personal web workspace for text conversations and selected OmniRoute management operations. It uses Next.js App Router with root-level source directories, React client components, a Node.js backend-for-frontend (BFF), browser-local workspace storage and one private server configuration file. OmniRoute is a separate service; its internal implementation and database are outside this audit.

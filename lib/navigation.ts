@@ -4,6 +4,7 @@ import {
   ChartNoAxesCombined,
   Cpu,
   FileText,
+  FolderOpen,
   History,
   Library,
   MessageSquare,
@@ -24,6 +25,12 @@ export const navigationGroups: { label: string; items: NavigationItem[] }[] = [
     label: "محیط کاری",
     items: [
       { label: "چت جدید", href: "/chat", icon: MessageSquare, available: true },
+      {
+        label: "پروژه‌های محلی",
+        href: "/projects",
+        icon: FolderOpen,
+        available: true,
+      },
       { label: "گفتگوها", href: "/chats", icon: History, available: true },
       {
         label: "کتابخانه پرامپت",
