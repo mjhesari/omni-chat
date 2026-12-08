@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef } from "react";
 import { Columns3, X } from "lucide-react";
@@ -15,6 +16,8 @@ export function ModelComparison({
   providers: CatalogProvider[];
   onClose: () => void;
 }) {
+  const { locale, t } = useI18n();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const capabilities = [
     ...new Set(models.flatMap((model) => model.capabilities ?? [])),
@@ -35,13 +38,13 @@ export function ModelComparison({
       <div className="catalog-comparison-heading">
         <Columns3 size={23} aria-hidden="true" />
         <div>
-          <h2 id="model-comparison-title">مقایسهٔ مدل‌ها</h2>
-          <p>فقط قابلیت‌ها و metadata نمونه · بدون benchmark</p>
+          <h2 id="model-comparison-title">{t("مقایسهٔ مدل‌ها")}</h2>
+          <p>{t("فقط قابلیت‌ها و metadata نمونه · بدون benchmark")}</p>
         </div>
         <button
           type="button"
           className="icon-button"
-          aria-label="بستن مقایسه"
+          aria-label={t("بستن مقایسه")}
           onClick={() => dialog.current?.close()}
         >
           <X size={20} aria-hidden="true" />
@@ -50,16 +53,16 @@ export function ModelComparison({
       <div
         className="comparison-table-scroll"
         role="region"
-        aria-label="جدول مقایسهٔ مدل‌ها؛ در موبایل به صورت افقی پیمایش کنید"
+        aria-label={t("جدول مقایسهٔ مدل‌ها؛ در موبایل به صورت افقی پیمایش کنید")}
         tabIndex={0}
       >
         <table className="comparison-table">
           <caption className="sr-only">
-            اطلاعات نمونهٔ مدل‌های انتخاب‌شده
+            {t("اطلاعات نمونهٔ مدل‌های انتخاب‌شده")}
           </caption>
           <thead>
             <tr>
-              <th scope="col">مشخصه</th>
+              <th scope="col">{t("مشخصه")}</th>
               {models.map((model) => (
                 <th scope="col" key={model.id} dir="ltr">
                   {model.displayName ?? model.id}
@@ -69,7 +72,7 @@ export function ModelComparison({
           </thead>
           <tbody>
             <tr>
-              <th scope="row">شناسه</th>
+              <th scope="row">{t("شناسه")}</th>
               {models.map((model) => (
                 <td key={model.id} dir="ltr">
                   {model.id}
@@ -77,7 +80,7 @@ export function ModelComparison({
               ))}
             </tr>
             <tr>
-              <th scope="row">ارائه‌دهنده</th>
+              <th scope="row">{t("ارائه‌دهنده")}</th>
               {models.map((model) => (
                 <td key={model.id} dir="ltr">
                   {providers.find(
@@ -87,7 +90,7 @@ export function ModelComparison({
               ))}
             </tr>
             <tr>
-              <th scope="row">وضعیت نمونه</th>
+              <th scope="row">{t("وضعیت نمونه")}</th>
               {models.map((model) => (
                 <td key={model.id}>
                   <CatalogStatus status={model.status} />
@@ -95,18 +98,18 @@ export function ModelComparison({
               ))}
             </tr>
             <tr>
-              <th scope="row">پنجرهٔ زمینه (توکن)</th>
+              <th scope="row">{t("پنجرهٔ زمینه (توکن)")}</th>
               {models.map((model) => (
                 <td key={model.id}>
-                  {model.contextWindow?.toLocaleString("fa-IR") ?? "نامشخص"}
+                  {model.contextWindow?.toLocaleString(locale) ?? t("نامشخص")}
                 </td>
               ))}
             </tr>
             <tr>
-              <th scope="row">قابلیت‌های نمونه</th>
+              <th scope="row">{t("قابلیت‌های نمونه")}</th>
               {models.map((model) => (
                 <td key={model.id}>
-                  {model.capabilities?.join("، ") || "نامشخص"}
+                  {model.capabilities?.join("، ") || t("نامشخص")}
                 </td>
               ))}
             </tr>
@@ -116,10 +119,10 @@ export function ModelComparison({
                 {models.map((model) => (
                   <td key={model.id}>
                     {model.capabilities === undefined
-                      ? "نامشخص"
+                      ? t("نامشخص")
                       : model.capabilities.includes(capability)
-                        ? "ذکر شده در نمونه"
-                        : "ذکر نشده در نمونه"}
+                        ? t("ذکر شده در نمونه")
+                        : t("ذکر نشده در نمونه")}
                   </td>
                 ))}
               </tr>
@@ -128,7 +131,7 @@ export function ModelComparison({
               <tr>
                 <th scope="row">Metadata</th>
                 {models.map((model) => (
-                  <td key={model.id}>نامشخص</td>
+                  <td key={model.id}>{t("نامشخص")}</td>
                 ))}
               </tr>
             )}
@@ -136,7 +139,7 @@ export function ModelComparison({
               <tr key={key}>
                 <th scope="row">{key}</th>
                 {models.map((model) => (
-                  <td key={model.id}>{model.metadata?.[key] ?? "نامشخص"}</td>
+                  <td key={model.id}>{model.metadata?.[key] ?? t("نامشخص")}</td>
                 ))}
               </tr>
             ))}
@@ -144,8 +147,9 @@ export function ModelComparison({
         </table>
       </div>
       <p className="catalog-comparison-note">
-        نبود اطلاعات به معنی پشتیبانی‌نکردن نیست. این مقایسه دربارهٔ کیفیت، قیمت
-        یا سرعت مدل‌ها ادعایی ندارد.
+        {t(
+          "نبود اطلاعات به معنی پشتیبانی‌نکردن نیست. این مقایسه دربارهٔ کیفیت، قیمت یا سرعت مدل‌ها ادعایی ندارد.",
+        )}
       </p>
     </Modal>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, FileText, X } from "lucide-react";
@@ -9,6 +10,8 @@ import type { RequestRecord } from "@/lib/types/observability";
 import { RequestStatusBadge } from "./request-table";
 
 function Metadata({ data }: { data: Record<string, string> | undefined }) {
+  const { t } = useI18n();
+
   return data ? (
     <dl className="catalog-facts">
       {Object.entries(data).map(([key, value]) => (
@@ -20,7 +23,7 @@ function Metadata({ data }: { data: Record<string, string> | undefined }) {
     </dl>
   ) : (
     <p className="field-hint">
-      در دسترس نیست؛ metadata در این رکورد ارائه نشده است.
+      {t("در دسترس نیست؛ metadata در این رکورد ارائه نشده است.")}
     </p>
   );
 }
@@ -32,6 +35,8 @@ export function RequestDetail({
   record: RequestRecord;
   onClose: () => void;
 }) {
+  const { locale, t } = useI18n();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const [showPayload, setShowPayload] = useState(false);
   useEffect(() => {
@@ -51,10 +56,10 @@ export function RequestDetail({
     ],
     ["ارائه‌دهندهٔ ثبت‌شده", record.provider?.name ?? "در دسترس نیست"],
     ["شناسهٔ ارائه‌دهنده", record.provider?.id ?? "در دسترس نیست"],
-    ["تأخیر · ms", numberLabel(record.latencyMs)],
-    ["توکن ورودی", numberLabel(record.tokens?.input)],
-    ["توکن خروجی", numberLabel(record.tokens?.output)],
-    ["توکن کل ثبت‌شده", numberLabel(record.tokens?.total)],
+    ["تأخیر · ms", numberLabel(record.latencyMs, locale)],
+    ["توکن ورودی", numberLabel(record.tokens?.input, locale)],
+    ["توکن خروجی", numberLabel(record.tokens?.output, locale)],
+    ["توکن کل ثبت‌شده", numberLabel(record.tokens?.total, locale)],
   ];
   return (
     <Modal
@@ -67,36 +72,37 @@ export function RequestDetail({
         <span className="catalog-detail-icon">
           <FileText size={23} aria-hidden="true" />
         </span>
-        <strong>جزئیات درخواست · Mock</strong>
+        <strong>{t("جزئیات درخواست · Mock")}</strong>
         <button
           type="button"
           className="icon-button"
-          aria-label="بستن جزئیات درخواست"
+          aria-label={t("بستن جزئیات درخواست")}
           onClick={() => dialog.current?.close()}
         >
           <X size={20} aria-hidden="true" />
         </button>
       </div>
       <div className="catalog-drawer-body">
-        <p className="eyebrow">رکورد نمونهٔ مستقل از چت</p>
+        <p className="eyebrow">{t("رکورد نمونهٔ مستقل از چت")}</p>
         <h2 id="request-detail-title" dir="auto">
-          {record.requestId ?? "درخواست بدون شناسه"}
+          {record.requestId ?? t("درخواست بدون شناسه")}
         </h2>
         <RequestStatusBadge status={record.status} />
         <p className="catalog-detail-description">
-          این داده از fixture پایش آمده است. مکالمه‌ها و Route Preview به این
-          گزارش اضافه نمی‌شوند.
+          {t(
+            "این داده از fixture پایش آمده است. مکالمه‌ها و Route Preview به این گزارش اضافه نمی‌شوند.",
+          )}
         </p>
         <dl className="catalog-facts">
           {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
+            <div key={t(label)}>
+              <dt>{t(label)}</dt>
               <dd dir="auto">{value}</dd>
             </div>
           ))}
         </dl>
         {record.requestId && (
-          <CopyButton text={record.requestId} label="کپی شناسهٔ درخواست" />
+          <CopyButton text={record.requestId} label={t("کپی شناسهٔ درخواست")} />
         )}
         <section className="catalog-detail-section">
           <h3>Request metadata</h3>
@@ -107,22 +113,26 @@ export function RequestDetail({
           <Metadata data={record.responseMetadata} />
         </section>
         <section className="catalog-detail-section">
-          <h3>جزئیات خطا</h3>
+          <h3>{t("جزئیات خطا")}</h3>
           {record.error ? (
             <div className="request-error">
               <code dir="ltr">{record.error.code}</code>
               <p>{record.error.message}</p>
             </div>
           ) : (
-            <p className="field-hint">جزئیات خطا در رکورد ارائه نشده است.</p>
+            <p className="field-hint">
+              {t("جزئیات خطا در رکورد ارائه نشده است.")}
+            </p>
           )}
         </section>
         <section className="catalog-detail-section">
-          <h3>مسیر ثبت‌شده · Mock log</h3>
+          <h3>{t("مسیر ثبت‌شده · Mock log")}</h3>
           {record.trace?.length ? (
             <>
               <p className="field-hint">
-                فقط مراحل نوشته‌شده در همین رکورد نمونه نمایش داده می‌شوند.
+                {t(
+                  "فقط مراحل نوشته‌شده در همین رکورد نمونه نمایش داده می‌شوند.",
+                )}
               </p>
               <ol className="request-trace">
                 {record.trace.map((step, index) => (
@@ -130,7 +140,7 @@ export function RequestDetail({
                     <strong dir="auto">{step.model}</strong>
                     <span dir="auto">{step.provider}</span>
                     <RequestStatusBadge status={step.outcome} />
-                    <span>{numberLabel(step.latencyMs)} ms</span>
+                    <span>{numberLabel(step.latencyMs, locale)} ms</span>
                     {step.reason && <code dir="ltr">{step.reason}</code>}
                   </li>
                 ))}
@@ -138,16 +148,18 @@ export function RequestDetail({
             </>
           ) : (
             <p className="field-hint">
-              در دسترس نیست؛ مسیر از اعضای کامبو یا نام ارائه‌دهنده حدس زده
-              نمی‌شود.
+              {t(
+                "در دسترس نیست؛ مسیر از اعضای کامبو یا نام ارائه‌دهنده حدس زده نمی‌شود.",
+              )}
             </p>
           )}
         </section>
         <section className="catalog-detail-section request-payload">
-          <h3>محتوای درخواست و پاسخ</h3>
+          <h3>{t("محتوای درخواست و پاسخ")}</h3>
           <p className="field-hint">
-            محتوا ممکن است حساس باشد. در این نسخه فقط متن نمونه است و به‌صورت
-            پیش‌فرض پنهان می‌ماند.
+            {t(
+              "محتوا ممکن است حساس باشد. در این نسخه فقط متن نمونه است و به‌صورت پیش‌فرض پنهان می‌ماند.",
+            )}
           </p>
           {record.payload ? (
             <>
@@ -163,20 +175,20 @@ export function RequestDetail({
                 ) : (
                   <Eye size={16} aria-hidden="true" />
                 )}
-                {showPayload ? "پنهان کردن محتوا" : "نمایش محتوای نمونه"}
+                {showPayload ? t("پنهان کردن محتوا") : t("نمایش محتوای نمونه")}
               </button>
               <div id="request-payload-content" hidden={!showPayload}>
                 {showPayload && (
                   <>
                     <h4>Prompt · Mock</h4>
                     {record.payload.prompt === undefined ? (
-                      <p>در دسترس نیست</p>
+                      <p>{t("در دسترس نیست")}</p>
                     ) : (
                       <pre dir="auto">{record.payload.prompt}</pre>
                     )}
                     <h4>Response · Mock</h4>
                     {record.payload.response === undefined ? (
-                      <p>در دسترس نیست</p>
+                      <p>{t("در دسترس نیست")}</p>
                     ) : (
                       <pre dir="auto">{record.payload.response}</pre>
                     )}
@@ -186,7 +198,7 @@ export function RequestDetail({
             </>
           ) : (
             <p className="field-hint">
-              در دسترس نیست؛ payload در این رکورد وجود ندارد.
+              {t("در دسترس نیست؛ payload در این رکورد وجود ندارد.")}
             </p>
           )}
         </section>

@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import {
   useEffect,
@@ -12,6 +13,8 @@ import { useChat } from "./chat-provider";
 import { usePreferences } from "@/features/settings/preferences-provider";
 
 export function Composer() {
+  const { t } = useI18n();
+
   const {
     active,
     target,
@@ -101,7 +104,7 @@ export function Composer() {
                 <button
                   type="button"
                   className="attachment-remove"
-                  aria-label={`حذف پیوست ${file.name}`}
+                  aria-label={t("حذف پیوست {0}", { "0": file.name })}
                   disabled={streaming}
                   onClick={() =>
                     setAttachments(
@@ -116,7 +119,7 @@ export function Composer() {
           </div>
         )}
         <label className="sr-only" htmlFor="chat-composer">
-          پیام شما
+          {t("پیام شما")}
         </label>
         <textarea
           id="chat-composer"
@@ -127,7 +130,7 @@ export function Composer() {
           disabled={!storageReady}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="از کجا شروع کنیم؟"
+          placeholder={t("از کجا شروع کنیم؟")}
           aria-describedby="composer-hint"
           dir="auto"
         />
@@ -137,8 +140,8 @@ export function Composer() {
               <button
                 type="button"
                 className="icon-button"
-                aria-label="افزودن پیوست نمایشی"
-                title="پیوست نمایشی؛ فقط نام فایل نگه داشته می‌شود"
+                aria-label={t("افزودن پیوست نمایشی")}
+                title={t("پیوست نمایشی؛ فقط نام فایل نگه داشته می‌شود")}
                 disabled={streaming || !storageReady}
                 onClick={() => fileInput.current?.click()}
               >
@@ -151,7 +154,7 @@ export function Composer() {
                 type="file"
                 className="sr-only"
                 tabIndex={-1}
-                aria-label="انتخاب فایل نمایشی"
+                aria-label={t("انتخاب فایل نمایشی")}
                 multiple
                 onChange={attach}
               />
@@ -159,11 +162,13 @@ export function Composer() {
             <span className="composer-mock-label">
               {mode === "gateway" ? (
                 <>
-                  چت واقعی <span dir="ltr">OmniRoute</span>
+                  {t("چت واقعی")}
+                  {" "}<span dir="ltr">OmniRoute</span>
                 </>
               ) : (
                 <>
-                  پاسخ آزمایشی <span dir="ltr">Mock</span>
+                  {t("پاسخ آزمایشی")}
+                  {" "}<span dir="ltr">Mock</span>
                 </>
               )}
             </span>
@@ -172,7 +177,7 @@ export function Composer() {
             <button
               type="button"
               className="send-button stop-button"
-              aria-label="توقف پاسخ"
+              aria-label={t("توقف پاسخ")}
               onClick={stop}
             >
               <Square size={16} fill="currentColor" aria-hidden="true" />
@@ -181,8 +186,8 @@ export function Composer() {
             <button
               type="submit"
               className="send-button"
-              aria-label="ارسال پیام"
-              title="ارسال با Enter؛ خط جدید با Shift+Enter"
+              aria-label={t("ارسال پیام")}
+              title={t("ارسال با Enter؛ خط جدید با Shift+Enter")}
               disabled={!canSend}
             >
               <ArrowUp size={20} aria-hidden="true" />
@@ -192,30 +197,34 @@ export function Composer() {
       </form>
       {attachmentError && (
         <p className="inline-error" role="alert">
-          {attachmentError}
+          {t(attachmentError)}
         </p>
       )}
       {active.attachments.length > 0 && (
         <p className="field-hint">
-          فقط نام و حجم فایل نگه داشته می‌شود؛ محتوا خوانده یا ارسال نمی‌شود.
+          {t(
+            "فقط نام و حجم فایل نگه داشته می‌شود؛ محتوا خوانده یا ارسال نمی‌شود.",
+          )}
         </p>
       )}
       <p id="composer-hint" className="composer-hint">
         {catalogStatus === "loading" ? (
-          mode === "gateway" ? (
-            "در حال دریافت مدل‌های درگاه…"
-          ) : (
-            "در حال آماده‌سازی مدل‌های نمونه…"
+          t(
+            mode === "gateway"
+              ? "در حال دریافت مدل‌های درگاه…"
+              : "در حال آماده‌سازی مدل‌های نمونه…",
           )
         ) : catalogStatus === "error" ? (
-          "فهرست مدل‌ها آماده نیست؛ از انتخاب مدل دوباره تلاش کنید."
+          t("فهرست مدل‌ها آماده نیست؛ از انتخاب مدل دوباره تلاش کنید.")
         ) : (
           <>
-            Enter برای ارسال <span aria-hidden="true">·</span> Shift+Enter برای
-            خط جدید <span aria-hidden="true">·</span>{" "}
-            {mode === "gateway"
-              ? "ارسال فقط متن؛ فایل پشتیبانی نمی‌شود."
-              : "اتصال واقعی برقرار نیست."}
+            {t("Enter برای ارسال")} {" "}<span aria-hidden="true">·</span>{" "}
+            {t("Shift+Enter برای خط جدید")} {" "}<span aria-hidden="true">·</span>{" "}
+            {t(
+              mode === "gateway"
+                ? "ارسال فقط متن؛ فایل پشتیبانی نمی‌شود."
+                : "اتصال واقعی برقرار نیست.",
+            )}
           </>
         )}
       </p>

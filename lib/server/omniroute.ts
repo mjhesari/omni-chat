@@ -1,6 +1,7 @@
 import "server-only";
 import { AdapterError } from "@/lib/adapters/errors";
 import { validGenerationParameters } from "@/lib/generation";
+import { readConnection } from "./connection-settings";
 import {
   errorForStatus,
   isRecord,
@@ -9,18 +10,30 @@ import {
 } from "@/lib/integration/chat-protocol";
 
 export function chatMode(): "mock" | "gateway" {
-  const mode = process.env.OMNIDESK_CHAT_MODE ?? "mock";
+  const mode = readConnection().chatMode;
   if (mode !== "gateway" && mode !== "mock")
     throw new AdapterError("not_configured");
   return mode;
 }
 
-function configuration() {
-  if (chatMode() !== "gateway") throw new AdapterError("not_configured");
-  const key = process.env.OMNIROUTE_API_KEY?.trim();
+export function managementMode(): "mock" | "gateway" {
+  const mode = readConnection().managementMode;
+  if (mode !== "gateway" && mode !== "mock")
+    throw new AdapterError("not_configured");
+  return mode;
+}
+
+export function gatewayConfiguration(
+  kind: "inference" | "management" = "inference",
+) {
+  if ((kind === "management" ? managementMode() : chatMode()) !== "gateway")
+    throw new AdapterError("not_configured");
+  const settings = readConnection();
+  const key =
+    (kind === "management" ? settings.managementKey : "") || settings.apiKey;
   let base: URL;
   try {
-    base = new URL(process.env.OMNIROUTE_BASE_URL ?? "");
+    base = new URL(settings.baseUrl);
   } catch {
     throw new AdapterError("not_configured");
   }
@@ -42,12 +55,15 @@ function configuration() {
 export function authorizeLocal(request: Request) {
   let allowed: URL;
   try {
-    allowed = new URL(process.env.OMNIDESK_APP_ORIGIN ?? "");
+    allowed = new URL(
+      process.env.OMNIDESK_APP_ORIGIN ||
+        `http://${request.headers.get("host") ?? new URL(request.url).host}`,
+    );
   } catch {
     throw new AdapterError("not_configured");
   }
   // Next can reconstruct request.url with its internal listener hostname.
-  // Compare the actual Host against a server-configured origin instead.
+  // Compare the actual Host against the pinned origin or validated loopback Host.
   const host = request.headers.get("host") ?? new URL(request.url).host;
   if (
     !["localhost", "127.0.0.1", "[::1]"].includes(allowed.hostname) ||
@@ -65,13 +81,13 @@ export function authorizeLocal(request: Request) {
   if (
     (origin && origin !== allowed.origin) ||
     (site && site !== "same-origin" && site !== "none") ||
-    (request.method === "POST" && origin !== allowed.origin)
+    (!["GET", "HEAD"].includes(request.method) && origin !== allowed.origin)
   )
     throw new AdapterError("forbidden");
 }
 
 async function upstream(path: string, signal: AbortSignal, body?: unknown) {
-  const { base, key } = configuration();
+  const { base, key } = gatewayConfiguration();
   let response: Response;
   try {
     response = await fetch(base + path, {
@@ -231,19 +247,23 @@ export function safeError(error: unknown): AdapterError {
 export function errorResponse(error: unknown) {
   const safe = safeError(error);
   const status =
-    safe.code === "forbidden"
-      ? 403
-      : safe.code === "unauthorized"
-        ? 401
-        : safe.code === "invalid_request"
-          ? 400
-          : safe.code === "rate_limited"
-            ? 429
-            : safe.code === "not_configured"
-              ? 503
-              : safe.code === "timeout"
-                ? 504
-                : 502;
+    safe.code === "not_recorded"
+      ? 404
+      : safe.code === "conflict"
+        ? 409
+        : safe.code === "forbidden"
+          ? 403
+          : safe.code === "unauthorized"
+            ? 401
+            : safe.code === "invalid_request"
+              ? 400
+              : safe.code === "rate_limited"
+                ? 429
+                : safe.code === "not_configured"
+                  ? 503
+                  : safe.code === "timeout"
+                    ? 504
+                    : 502;
   return Response.json(
     { error: { code: safe.code } },
     { status, headers: { "Cache-Control": "no-store" } },

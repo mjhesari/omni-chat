@@ -7,6 +7,7 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 .env*
+.omnidesk/
 !.env.example
 .DS_Store
 npm-debug.log*

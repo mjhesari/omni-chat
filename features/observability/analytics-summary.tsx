@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { Activity, Clock3, Coins, TriangleAlert } from "lucide-react";
 import {
@@ -11,50 +12,69 @@ import {
 import type { RequestRecord } from "@/lib/types/observability";
 
 export function AnalyticsKpis({ records }: { records: RequestRecord[] }) {
+  const { locale, t } = useI18n();
+
   const summary = summarizeRequests(records);
   const cards = [
     {
       label: "درخواست‌ها",
-      value: numberLabel(summary.requests),
+      value: numberLabel(summary.requests, locale),
       unit: "درخواست",
       hint: "همهٔ وضعیت‌های انتخاب‌شده",
       icon: Activity,
     },
     {
       label: "توکن ثبت‌شده",
-      value: numberLabel(summary.tokens),
+      value: numberLabel(summary.tokens, locale),
       unit: "توکن",
-      hint: `توکن کل موجود در ${numberLabel(summary.tokenCoverage)} از ${numberLabel(summary.requests)} رکورد؛ جمع مقادیر موجود`,
+      hint: t("توکن کل موجود در {0} از {1} رکورد؛ جمع مقادیر موجود", {
+        "0": numberLabel(summary.tokenCoverage, locale),
+        "1": numberLabel(summary.requests, locale),
+      }),
       icon: Coins,
     },
     {
       label: "میانگین تأخیر",
-      value: numberLabel(summary.averageLatency),
+      value: numberLabel(summary.averageLatency, locale),
       unit: "ms",
-      hint: `میانه: ${numberLabel(summary.medianLatency)} ms · پوشش ${numberLabel(summary.latencyCoverage)} از ${numberLabel(summary.requests)}`,
+      hint: t("میانه: {0} ms · پوشش {1} از {2}", {
+        "0": numberLabel(summary.medianLatency, locale),
+        "1": numberLabel(summary.latencyCoverage, locale),
+        "2": numberLabel(summary.requests, locale),
+      }),
       icon: Clock3,
     },
     {
       label: "نرخ خطا",
-      value: numberLabel(summary.errorRate),
+      value: numberLabel(summary.errorRate, locale),
       unit: "%",
-      hint: `${numberLabel(summary.errors)} خطا از ${numberLabel(summary.completed)} درخواست موفق یا خطادار؛ لغوشده و نامشخص خارج از مخرج`,
+      hint: t(
+        "{0} خطا از {1} درخواست موفق یا خطادار؛ لغوشده و نامشخص خارج از مخرج",
+        {
+          "0": numberLabel(summary.errors, locale),
+          "1": numberLabel(summary.completed, locale),
+        },
+      ),
       icon: TriangleAlert,
     },
   ];
   return (
-    <section className="observation-kpis" aria-label="شاخص‌های مصرف نمونه">
+    <section className="observation-kpis" aria-label={t("شاخص‌های مصرف نمونه")}>
       {cards.map(({ label, value, unit, hint, icon: Icon }) => (
-        <article key={label} className="observation-kpi" aria-label={label}>
+        <article
+          key={t(label)}
+          className="observation-kpi"
+          aria-label={t(label)}
+        >
           <div>
-            <span>{label}</span>
+            <span>{t(label)}</span>
             <Icon size={17} aria-hidden="true" />
           </div>
           <p>
             <strong>{value}</strong>
             {value !== "در دسترس نیست" && <span>{unit}</span>}
           </p>
-          <small>{hint}</small>
+          <small>{t(hint)}</small>
         </article>
       ))}
     </section>
@@ -93,6 +113,8 @@ function UsageChart({
   buckets: Bucket[];
   metric: Metric;
 }) {
+  const { locale, t } = useI18n();
+
   const config = metrics[metric];
   const max =
     metric === "errorRate"
@@ -111,20 +133,23 @@ function UsageChart({
   return (
     <figure className="observation-chart">
       <figcaption>
-        <h2>{config.title}</h2>
+        <h2>{t(config.title)}</h2>
         <span>{config.unit} · Mock</span>
       </figcaption>
-      <p>{config.description}</p>
+      <p>{t(config.description)}</p>
       <div
         className="observation-plot"
         tabIndex={0}
         role="region"
-        aria-label={`ناحیهٔ نمودار ${config.title}`}
+        aria-label={t("ناحیهٔ نمودار {0}", { "0": config.title })}
       >
         <svg
           viewBox="0 0 400 180"
           role="img"
-          aria-label={`نمودار ${config.title} به ${config.unit}؛ مقادیر دقیق در جدول زیر`}
+          aria-label={t("نمودار {0} به {1}؛ مقادیر دقیق در جدول زیر", {
+            "0": config.title,
+            "1": config.unit,
+          })}
         >
           {[0, 0.5, 1].map((ratio) => (
             <g key={ratio}>
@@ -142,7 +167,7 @@ function UsageChart({
                 fill="#94a3b8"
                 fontSize="15"
               >
-                {numberLabel(max * ratio)}
+                {numberLabel(max * ratio, locale)}
               </text>
             </g>
           ))}
@@ -154,7 +179,7 @@ function UsageChart({
               <g key={bucket.start}>
                 <title>
                   {timestampLabel(new Date(bucket.start).toISOString())} UTC:{" "}
-                  {numberLabel(value)} {config.unit}
+                  {numberLabel(value, locale)} {config.unit}
                 </title>
                 {value === undefined ? (
                   <text
@@ -198,27 +223,29 @@ function UsageChart({
         </svg>
       </div>
       <div className="observation-chart-key">
-        <span>زمان شروع بازه · UTC</span>
-        <span>● صفر ثبت‌شده · — در دسترس نیست</span>
+        <span>{t("زمان شروع بازه · UTC")}</span>
+        <span>{t("● صفر ثبت‌شده · — در دسترس نیست")}</span>
       </div>
       <details>
-        <summary>جدول مقادیر دقیق</summary>
+        <summary>{t("جدول مقادیر دقیق")}</summary>
         <div
           className="observation-table-scroll"
           role="region"
-          aria-label={`مقادیر ${config.title}`}
+          aria-label={t("مقادیر {0}", { "0": config.title })}
           tabIndex={0}
         >
           <table className="observation-table chart-values">
             <caption>
-              {config.title} · زمان UTC · {config.unit}
+              {t(config.title)}
+              {" "}{t("· زمان UTC ·")}
+              {config.unit}
             </caption>
             <thead>
               <tr>
-                <th scope="col">از</th>
-                <th scope="col">تا</th>
+                <th scope="col">{t("از")}</th>
+                <th scope="col">{t("تا")}</th>
                 <th scope="col">{config.unit}</th>
-                {metric !== "requests" && <th scope="col">پوشش داده</th>}
+                {metric !== "requests" && <th scope="col">{t("پوشش داده")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -230,12 +257,18 @@ function UsageChart({
                   <td dir="ltr">
                     {timestampLabel(new Date(bucket.end).toISOString())}
                   </td>
-                  <td>{numberLabel(bucket[metric])}</td>
+                  <td>{numberLabel(bucket[metric], locale)}</td>
                   {metric !== "requests" && (
                     <td>
                       {metric === "tokens"
-                        ? `${numberLabel(bucket.tokenCoverage)} از ${numberLabel(bucket.requests)} رکورد`
-                        : `${numberLabel(bucket.errors)} خطا / ${numberLabel(bucket.completed)} واجد شرایط`}
+                        ? t("{0} از {1} رکورد", {
+                            "0": numberLabel(bucket.tokenCoverage, locale),
+                            "1": numberLabel(bucket.requests, locale),
+                          })
+                        : t("{0} خطا / {1} واجد شرایط", {
+                            "0": numberLabel(bucket.errors, locale),
+                            "1": numberLabel(bucket.completed, locale),
+                          })}
                     </td>
                   )}
                 </tr>
@@ -255,6 +288,8 @@ export function AnalyticsCharts({
   records: RequestRecord[];
   window: { start: number; end: number };
 }) {
+  const { locale, t } = useI18n();
+
   const buckets = requestBuckets(records, window);
   return (
     <>
@@ -264,9 +299,9 @@ export function AnalyticsCharts({
         ))}
       </div>
       <p className="observation-chart-note">
-        بازه‌های حداکثر یک روز به بخش‌های ۴ ساعته و بازه‌های طولانی‌تر به
-        بخش‌های ۲۴ ساعته تقسیم می‌شوند. مرز پایانی فقط در آخرین بخش شامل می‌شود؛
-        جدول‌ها زمان دقیق مرزها را نشان می‌دهند.
+        {t(
+          "بازه‌های حداکثر یک روز به بخش‌های ۴ ساعته و بازه‌های طولانی‌تر به بخش‌های ۲۴ ساعته تقسیم می‌شوند. مرز پایانی فقط در آخرین بخش شامل می‌شود؛ جدول‌ها زمان دقیق مرزها را نشان می‌دهند.",
+        )}
       </p>
       <div className="observation-breakdowns">
         {(["target", "provider"] as const).map((dimension) => {
@@ -277,17 +312,19 @@ export function AnalyticsCharts({
               key={dimension}
               aria-label={
                 dimension === "target"
-                  ? "تفکیک مدل و کامبو"
-                  : "تفکیک ارائه‌دهنده"
+                  ? t("تفکیک مدل و کامبو")
+                  : t("تفکیک ارائه‌دهنده")
               }
             >
               <h2>
                 {dimension === "target"
-                  ? "به تفکیک مدل و کامبو"
-                  : "به تفکیک ارائه‌دهنده"}
+                  ? t("به تفکیک مدل و کامبو")
+                  : t("به تفکیک ارائه‌دهنده")}
               </h2>
               <p>
-                سهم از تعداد درخواست‌های فیلترشده؛ مصرف، جمع توکن‌های موجود است.
+                {t(
+                  "سهم از تعداد درخواست‌های فیلترشده؛ مصرف، جمع توکن‌های موجود است.",
+                )}
               </p>
               <ul className="request-breakdown">
                 {groups.map((group) => (
@@ -296,12 +333,17 @@ export function AnalyticsCharts({
                       <strong dir="auto">{group.name}</strong>
                       {group.kind && (
                         <small>
-                          {group.kind === "combo" ? "کامبو" : "مدل"}
+                          {group.kind === "combo" ? t("کامبو") : t("مدل")}
                         </small>
                       )}
                       <span>
-                        {numberLabel(group.requests)} درخواست ·{" "}
-                        {numberLabel((group.requests / records.length) * 100)}٪
+                        {numberLabel(group.requests, locale)}
+                        {" "}{t("درخواست ·")}{" "}
+                        {numberLabel(
+                          (group.requests / records.length) * 100,
+                          locale,
+                        )}
+                        {" "}{t("٪")}
                       </span>
                     </div>
                     <div className="breakdown-track" aria-hidden="true">
@@ -312,10 +354,11 @@ export function AnalyticsCharts({
                       />
                     </div>
                     <p>
-                      {numberLabel(group.tokens)}
-                      {group.tokens !== undefined && " توکن"} · پوشش{" "}
-                      {numberLabel(group.tokenCoverage)} از{" "}
-                      {numberLabel(group.requests)} رکورد
+                      {numberLabel(group.tokens, locale)}
+                      {group.tokens !== undefined && " توکن"}
+                      {" "}{t("· پوشش")} {numberLabel(group.tokenCoverage, locale)}
+                      {" "}{t("از")} {numberLabel(group.requests, locale)}
+                      {" "}{t("رکورد")}
                     </p>
                   </li>
                 ))}

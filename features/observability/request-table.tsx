@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import {
   numberLabel,
@@ -8,10 +9,11 @@ import {
 import type { RequestRecord, RequestStatus } from "@/lib/types/observability";
 
 export function RequestStatusBadge({ status }: { status: RequestStatus }) {
+  const { t } = useI18n();
   return (
     <span className={`request-status request-status-${status}`}>
       <span aria-hidden="true" />
-      {requestStatusLabels[status]}
+      {t(requestStatusLabels[status])}
     </span>
   );
 }
@@ -25,6 +27,8 @@ export function RequestTable({
   onOpen: (record: RequestRecord) => void;
   caption: string;
 }) {
+  const { locale, t } = useI18n();
+
   return (
     <div
       className="observation-table-scroll"
@@ -33,17 +37,20 @@ export function RequestTable({
       tabIndex={0}
     >
       <table className="observation-table">
-        <caption>{caption} · زمان UTC، تأخیر به ms و مصرف به توکن</caption>
+        <caption>
+          {caption}
+          {" "}{t("· زمان UTC، تأخیر به ms و مصرف به توکن")}
+        </caption>
         <thead>
           <tr>
-            <th scope="col">زمان · UTC</th>
-            <th scope="col">مدل / کامبو</th>
-            <th scope="col">ارائه‌دهنده</th>
-            <th scope="col">وضعیت</th>
-            <th scope="col">تأخیر · ms</th>
-            <th scope="col">توکن کل</th>
-            <th scope="col">شناسهٔ درخواست</th>
-            <th scope="col">جزئیات</th>
+            <th scope="col">{t("زمان · UTC")}</th>
+            <th scope="col">{t("مدل / کامبو")}</th>
+            <th scope="col">{t("ارائه‌دهنده")}</th>
+            <th scope="col">{t("وضعیت")}</th>
+            <th scope="col">{t("تأخیر · ms")}</th>
+            <th scope="col">{t("توکن کل")}</th>
+            <th scope="col">{t("شناسهٔ درخواست")}</th>
+            <th scope="col">{t("جزئیات")}</th>
           </tr>
         </thead>
         <tbody>
@@ -61,30 +68,34 @@ export function RequestTable({
                       {record.target.name}
                     </span>
                     <small>
-                      {record.target.kind === "combo" ? "کامبو" : "مدل"}
+                      {record.target.kind === "combo" ? t("کامبو") : t("مدل")}
                     </small>
                   </>
                 ) : (
-                  <span className="unavailable-value">در دسترس نیست</span>
+                  <span className="unavailable-value">
+                    {t("در دسترس نیست")}
+                  </span>
                 )}
               </td>
-              <td dir="auto">{record.provider?.name ?? "در دسترس نیست"}</td>
+              <td dir="auto">{record.provider?.name ?? t("در دسترس نیست")}</td>
               <td>
                 <RequestStatusBadge status={record.status} />
               </td>
-              <td>{numberLabel(record.latencyMs)}</td>
-              <td>{numberLabel(record.tokens?.total)}</td>
+              <td>{numberLabel(record.latencyMs, locale)}</td>
+              <td>{numberLabel(record.tokens?.total, locale)}</td>
               <td>
-                <code dir="ltr">{record.requestId ?? "در دسترس نیست"}</code>
+                <code dir="ltr">{record.requestId ?? t("در دسترس نیست")}</code>
               </td>
               <td>
                 <button
                   type="button"
                   className="catalog-link-button"
-                  aria-label={`جزئیات درخواست ${record.requestId ?? timestampLabel(record.timestamp)}`}
+                  aria-label={t("جزئیات درخواست {0}", {
+                    "0": record.requestId ?? timestampLabel(record.timestamp),
+                  })}
                   onClick={() => onOpen(record)}
                 >
-                  جزئیات
+                  {t("جزئیات")}
                 </button>
               </td>
             </tr>

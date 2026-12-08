@@ -30,7 +30,10 @@ import type { ComboDraft, ComboSaveResult } from "@/lib/types/combo";
 import { usePreferences } from "@/features/settings/preferences-provider";
 import { validGenerationParameters } from "@/lib/generation";
 
-function useChatState(mode: "mock" | "gateway") {
+function useChatState(
+  mode: "mock" | "gateway",
+  managementMode: "mock" | "gateway",
+) {
   const chatAdapter = useMemo(() => createChatAdapter(mode), [mode]);
   const favorites = useModelFavorites();
   const comboWorkspace = useComboWorkspace();
@@ -415,7 +418,7 @@ function useChatState(mode: "mock" | "gateway") {
 
   function startWithTarget(targetId: string): boolean {
     if (
-      mode !== "mock" ||
+      (mode !== "mock" && managementMode !== "gateway") ||
       catalogStatus !== "ready" ||
       !storageReady ||
       !comboWorkspace.combosReady ||
@@ -441,6 +444,7 @@ function useChatState(mode: "mock" | "gateway") {
 
   return {
     mode,
+    managementMode,
     catalogError,
     conversations,
     active,
@@ -542,11 +546,13 @@ const ChatContext = createContext<ReturnType<typeof useChatState> | null>(null);
 export function ChatProvider({
   children,
   mode = "mock",
+  managementMode = "mock",
 }: {
   children: ReactNode;
   mode?: "mock" | "gateway";
+  managementMode?: "mock" | "gateway";
 }) {
-  const chat = useChatState(mode);
+  const chat = useChatState(mode, managementMode);
   return <ChatContext.Provider value={chat}>{children}</ChatContext.Provider>;
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -10,6 +11,8 @@ import { CatalogControls, CatalogState, CatalogStatus } from "./catalog-common";
 import { ProviderDetail } from "./provider-detail";
 
 export function ProvidersPage() {
+  const { locale, t } = useI18n();
+
   const catalog = useCatalog();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -38,8 +41,8 @@ export function ProvidersPage() {
             <p className="eyebrow" dir="ltr">
               GATEWAY / PROVIDERS
             </p>
-            <h1>ارائه‌دهندگان، در یک نگاه</h1>
-            <p>وضعیت و مدل‌های منتسب را بررسی کنید.</p>
+            <h1>{t("ارائه‌دهندگان، در یک نگاه")}</h1>
+            <p>{t("وضعیت و مدل‌های منتسب را بررسی کنید.")}</p>
           </div>
           <CatalogControls
             scenario={catalog.scenario}
@@ -53,8 +56,10 @@ export function ProvidersPage() {
         <div className="catalog-notice">
           <LockKeyhole size={18} aria-hidden="true" />
           <p>
-            <strong>فقط خواندنی · Mock</strong> فهرست نمونه است. افزودن، ویرایش
-            یا حذف Provider تا تأیید API مدیریتی در دسترس نیست.
+            <strong>{t("فقط خواندنی · Mock")}</strong>
+            {" "}{t(
+              "فهرست نمونه است. افزودن، ویرایش یا حذف Provider تا تأیید API مدیریتی در دسترس نیست.",
+            )}
           </p>
         </div>
         <div className="catalog-filter-bar">
@@ -62,28 +67,29 @@ export function ProvidersPage() {
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
-              aria-label="جستجوی ارائه‌دهندگان"
+              aria-label={t("جستجوی ارائه‌دهندگان")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="نام یا شناسهٔ ارائه‌دهنده…"
+              placeholder={t("نام یا شناسهٔ ارائه‌دهنده…")}
             />
           </label>
           <label className="catalog-select-label">
-            وضعیت
+            {t("وضعیت")}
             <select
-              aria-label="فیلتر وضعیت ارائه‌دهنده"
+              aria-label={t("فیلتر وضعیت ارائه‌دهنده")}
               value={status}
               onChange={(event) => setStatus(event.target.value)}
             >
-              <option value="all">همهٔ وضعیت‌ها</option>
-              <option value="ready">آماده</option>
-              <option value="degraded">افت عملکرد</option>
-              <option value="unavailable">خارج از دسترس</option>
-              <option value="unknown">نامشخص</option>
+              <option value="all">{t("همهٔ وضعیت‌ها")}</option>
+              <option value="ready">{t("آماده")}</option>
+              <option value="degraded">{t("افت عملکرد")}</option>
+              <option value="unavailable">{t("خارج از دسترس")}</option>
+              <option value="unknown">{t("نامشخص")}</option>
             </select>
           </label>
           <span className="catalog-result-count" aria-live="polite">
-            {filtered.length.toLocaleString("fa-IR")} ارائه‌دهنده
+            {filtered.length.toLocaleString(locale)}
+            {" "}{t("ارائه‌دهنده")}
           </span>
         </div>
         {catalog.status !== "ready" ? (
@@ -97,13 +103,16 @@ export function ProvidersPage() {
             status="empty"
             emptyTitle={
               providers.length
-                ? "ارائه‌دهنده‌ای با این فیلتر پیدا نشد"
-                : "فهرست ارائه‌دهندگان خالی است"
+                ? t("ارائه‌دهنده‌ای با این فیلتر پیدا نشد")
+                : t("فهرست ارائه‌دهندگان خالی است")
             }
             onRetry={reset}
           />
         ) : (
-          <section className="provider-grid" aria-label="فهرست ارائه‌دهندگان">
+          <section
+            className="provider-grid"
+            aria-label={t("فهرست ارائه‌دهندگان")}
+          >
             {filtered.map((provider) => {
               const related = models.filter(
                 (model) => model.providerId === provider.id,
@@ -126,19 +135,21 @@ export function ProvidersPage() {
                   </div>
                   <p className="provider-card-description">
                     {provider.description ??
-                      "اطلاعات این ارائه‌دهنده نامشخص است؛ نمایش عمومی بر اساس شناسه."}
+                      t(
+                        "اطلاعات این ارائه‌دهنده نامشخص است؛ نمایش عمومی بر اساس شناسه.",
+                      )}
                   </p>
                   <dl className="provider-card-facts">
                     <div>
-                      <dt>مدل‌های منتسب</dt>
-                      <dd>{related.length.toLocaleString("fa-IR")}</dd>
+                      <dt>{t("مدل‌های منتسب")}</dt>
+                      <dd>{related.length.toLocaleString(locale)}</dd>
                     </div>
                     <div>
-                      <dt>آخرین بررسی نمونه</dt>
+                      <dt>{t("آخرین بررسی نمونه")}</dt>
                       <dd>
                         {provider.lastCheckedAt
-                          ? formatActivity(provider.lastCheckedAt)
-                          : "نامشخص"}
+                          ? formatActivity(provider.lastCheckedAt, locale)
+                          : t("نامشخص")}
                       </dd>
                     </div>
                   </dl>
@@ -149,7 +160,7 @@ export function ProvidersPage() {
                       onClick={() => setSelected(provider)}
                     >
                       <Eye size={15} aria-hidden="true" />
-                      جزئیات ارائه‌دهنده
+                      {t("جزئیات ارائه‌دهنده")}
                     </button>
                     <button
                       type="button"
@@ -160,7 +171,7 @@ export function ProvidersPage() {
                         )
                       }
                     >
-                      مدل‌های منتسب
+                      {t("مدل‌های منتسب")}
                     </button>
                   </div>
                 </article>
@@ -169,8 +180,9 @@ export function ProvidersPage() {
           </section>
         )}
         <p className="collection-footnote">
-          وضعیت‌ها و تاریخ‌ها نمونه‌اند و سلامت واقعی سرویس‌ها یا اتصال حساب‌ها
-          را تأیید نمی‌کنند.
+          {t(
+            "وضعیت‌ها و تاریخ‌ها نمونه‌اند و سلامت واقعی سرویس‌ها یا اتصال حساب‌ها را تأیید نمی‌کنند.",
+          )}
         </p>
       </div>
       {selected && (

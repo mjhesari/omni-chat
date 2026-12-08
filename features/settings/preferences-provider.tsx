@@ -17,14 +17,21 @@ import {
   savePreferences,
 } from "@/lib/adapters/local-preferences";
 import type { ChatTarget } from "@/lib/types/chat";
+import { useI18n } from "@/lib/i18n";
 import type {
   PreferenceErrors,
   PreferencesDraft,
 } from "@/lib/types/preferences";
 
 function usePreferenceState() {
-  const [preferences, setPreferences] = useState(defaultPreferences);
-  const [draft, setDraft] = useState(() => preferenceDraft(defaultPreferences));
+  const { language, setLanguage } = useI18n();
+  const [preferences, setPreferences] = useState(() => ({
+    ...defaultPreferences,
+    language,
+  }));
+  const [draft, setDraft] = useState(() =>
+    preferenceDraft({ ...defaultPreferences, language }),
+  );
   const [ready, setReady] = useState(false);
   const [storageBlocked, setStorageBlocked] = useState(false);
   const [storageError, setStorageError] = useState("");
@@ -56,13 +63,19 @@ function usePreferenceState() {
   }, []);
   useEffect(() => {
     const root = document.documentElement;
+    setLanguage(preferences.language);
     root.dataset.textSize = preferences.textSize;
     root.dataset.motion = preferences.reduceMotion ? "reduced" : "system";
     return () => {
       delete root.dataset.textSize;
       delete root.dataset.motion;
     };
-  }, [preferences.textSize, preferences.reduceMotion]);
+  }, [
+    preferences.textSize,
+    preferences.reduceMotion,
+    preferences.language,
+    setLanguage,
+  ]);
   useEffect(() => {
     if (!dirty) return;
     function warn(event: BeforeUnloadEvent) {
@@ -97,7 +110,14 @@ function usePreferenceState() {
   }
   function save(targets: ChatTarget[]) {
     if (!ready) return;
-    const result = validatePreferenceDraft(draft, targets);
+    const migratingDemoDefault =
+      draft.defaultTargetId === preferences.defaultTargetId &&
+      draft.defaultTargetId.startsWith("mock/") &&
+      !targets.some((target) => target.id === draft.defaultTargetId);
+    const result = validatePreferenceDraft(
+      migratingDemoDefault ? { ...draft, defaultTargetId: "" } : draft,
+      targets,
+    );
     if (!result.ok) {
       setErrors(result.errors);
       setFeedback("");

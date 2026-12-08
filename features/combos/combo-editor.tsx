@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Blocks, ChevronDown, ChevronUp, X } from "lucide-react";
@@ -22,6 +23,8 @@ export function ComboEditor({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const { locale, t } = useI18n();
+
   const { saveCombo, streaming } = useChat();
   const dialog = useRef<HTMLDialogElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -84,7 +87,7 @@ export function ComboEditor({
         <button
           type="button"
           className="icon-button"
-          aria-label="بستن فرم کامبو"
+          aria-label={t("بستن فرم کامبو")}
           onClick={() => dialog.current?.close()}
         >
           <X size={19} aria-hidden="true" />
@@ -92,17 +95,18 @@ export function ComboEditor({
       </div>
       <h2 id="combo-editor-title">
         {combo
-          ? "ویرایش کامبو · Prototype Mock"
-          : "کامبوی جدید · Prototype Mock"}
+          ? t("ویرایش کامبو · Prototype Mock")
+          : t("کامبوی جدید · Prototype Mock")}
       </h2>
       <p className="combo-editor-notice">
-        این فرم فقط طرح محلی می‌سازد. API ساخت/ویرایش OmniRoute هنوز تأیید نشده
-        و هیچ تغییری روی Gateway اعمال نمی‌شود.
+        {t(
+          "این فرم فقط طرح محلی می‌سازد. API ساخت/ویرایش OmniRoute هنوز تأیید نشده و هیچ تغییری روی Gateway اعمال نمی‌شود.",
+        )}
       </p>
       <form noValidate onSubmit={submit}>
         <div className="combo-editor-fields">
           <label className="management-field">
-            نام کامبو
+            {t("نام کامبو")}
             <input
               ref={nameInput}
               value={draft.name}
@@ -116,11 +120,11 @@ export function ComboEditor({
           </label>
           {errors.name && (
             <p id="combo-name-error" className="inline-error" role="alert">
-              {errors.name}
+              {t(errors.name)}
             </p>
           )}
           <label className="management-field">
-            توضیح اختیاری
+            {t("توضیح اختیاری")}
             <textarea
               rows={3}
               value={draft.description}
@@ -132,26 +136,26 @@ export function ComboEditor({
           </label>
           <div className="combo-editor-selects">
             <label className="management-field">
-              استراتژی نمونه
+              {t("استراتژی نمونه")}
               <select
-                aria-label="استراتژی نمونه"
+                aria-label={t("استراتژی نمونه")}
                 value={draft.strategy}
                 onChange={(event) =>
                   setDraft({ ...draft, strategy: event.target.value })
                 }
               >
-                <option value="">نامشخص</option>
+                <option value="">{t("نامشخص")}</option>
                 {Object.entries(comboStrategyLabels).map(([id, label]) => (
                   <option key={id} value={id}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="management-field">
-              وضعیت نمونه
+              {t("وضعیت نمونه")}
               <select
-                aria-label="وضعیت نمونهٔ کامبو"
+                aria-label={t("وضعیت نمونهٔ کامبو")}
                 value={draft.status}
                 onChange={(event) =>
                   setDraft({
@@ -160,27 +164,28 @@ export function ComboEditor({
                   })
                 }
               >
-                <option value="available">در دسترس · Mock</option>
-                <option value="unknown">نامشخص</option>
-                <option value="unavailable">خارج از دسترس · Mock</option>
+                <option value="available">{t("در دسترس · Mock")}</option>
+                <option value="unknown">{t("نامشخص")}</option>
+                <option value="unavailable">{t("خارج از دسترس · Mock")}</option>
               </select>
             </label>
           </div>
           {errors.strategy && (
             <p className="inline-error" role="alert">
-              {errors.strategy}
+              {t(errors.strategy)}
             </p>
           )}
           {errors.status && (
             <p className="inline-error" role="alert">
-              {errors.status}
+              {t(errors.status)}
             </p>
           )}
           <fieldset className="combo-model-choices">
-            <legend>مدل‌های عضو · نمونه</legend>
+            <legend>{t("مدل‌های عضو · نمونه")}</legend>
             <p className="field-hint">
-              ۱ تا ۶ عضو انتخاب کنید. ترتیب اعضا با کنترل‌های پایین قابل تغییر
-              است.
+              {t(
+                "۱ تا ۶ عضو انتخاب کنید. ترتیب اعضا با کنترل‌های پایین قابل تغییر است.",
+              )}
             </p>
             {models.map((model) => {
               const provider = providers.find(
@@ -190,7 +195,9 @@ export function ComboEditor({
                 <label className="combo-model-choice" key={model.id}>
                   <input
                     type="checkbox"
-                    aria-label={`عضویت ${model.displayName ?? model.id}`}
+                    aria-label={t("عضویت {0}", {
+                      "0": model.displayName ?? model.id,
+                    })}
                     checked={draft.modelRefs.includes(model.id)}
                     onChange={() => toggleModel(model.id)}
                   />
@@ -207,20 +214,20 @@ export function ComboEditor({
           </fieldset>
           {errors.modelRefs && (
             <p className="inline-error" role="alert">
-              {errors.modelRefs}
+              {t(errors.modelRefs)}
             </p>
           )}
           {draft.modelRefs.length > 0 && (
             <section
               className="combo-member-order"
-              aria-label="ترتیب اعضای کامبو"
+              aria-label={t("ترتیب اعضای کامبو")}
             >
-              <h3>ترتیب انتخاب‌شده</h3>
+              <h3>{t("ترتیب انتخاب‌شده")}</h3>
               <ol>
                 {draft.modelRefs.map((id, index) => (
                   <li key={id}>
                     <span className="combo-order-number">
-                      {(index + 1).toLocaleString("fa-IR")}
+                      {(index + 1).toLocaleString(locale)}
                     </span>
                     <strong dir="ltr">
                       {models.find((model) => model.id === id)?.displayName ??
@@ -230,7 +237,7 @@ export function ComboEditor({
                       <button
                         type="button"
                         className="icon-button"
-                        aria-label={`انتقال ${id} به بالا`}
+                        aria-label={t("انتقال {0} به بالا", { "0": id })}
                         disabled={index === 0}
                         onClick={() => move(id, -1)}
                       >
@@ -239,7 +246,7 @@ export function ComboEditor({
                       <button
                         type="button"
                         className="icon-button"
-                        aria-label={`انتقال ${id} به پایین`}
+                        aria-label={t("انتقال {0} به پایین", { "0": id })}
                         disabled={index === draft.modelRefs.length - 1}
                         onClick={() => move(id, 1)}
                       >
@@ -248,7 +255,7 @@ export function ComboEditor({
                       <button
                         type="button"
                         className="icon-button"
-                        aria-label={`حذف عضویت ${id}`}
+                        aria-label={t("حذف عضویت {0}", { "0": id })}
                         onClick={() => toggleModel(id)}
                       >
                         <X size={15} aria-hidden="true" />
@@ -261,12 +268,12 @@ export function ComboEditor({
           )}
           {errors.description && (
             <p className="inline-error" role="alert">
-              {errors.description}
+              {t(errors.description)}
             </p>
           )}
           {errors.form && (
             <p className="inline-error" role="alert">
-              {errors.form}
+              {t(errors.form)}
             </p>
           )}
         </div>
@@ -276,10 +283,10 @@ export function ComboEditor({
             className="secondary-button"
             onClick={() => dialog.current?.close()}
           >
-            انصراف
+            {t("انصراف")}
           </button>
           <button type="submit" className="primary-button" disabled={streaming}>
-            ذخیرهٔ طرح Mock
+            {t("ذخیرهٔ طرح Mock")}
           </button>
         </div>
       </form>

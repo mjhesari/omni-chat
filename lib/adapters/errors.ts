@@ -1,4 +1,6 @@
 export type AdapterErrorCode =
+  | "not_recorded"
+  | "conflict"
   | "invalid_request"
   | "not_configured"
   | "unauthorized"
@@ -10,6 +12,9 @@ export type AdapterErrorCode =
   | "unavailable"
   | "unsupported";
 const messages: Record<AdapterErrorCode, string> = {
+  not_recorded: "این رکورد ثبت نشده، حذف شده یا زمان نگهداری آن گذشته است.",
+  conflict:
+    "داده روی درگاه تغییر کرده است؛ تازه‌سازی کنید و تغییر را دوباره بررسی کنید.",
   invalid_request: "درخواست معتبر نیست یا اندازهٔ گفتگو از حد مجاز بیشتر است.",
   not_configured: "اتصال واقعی هنوز پیکربندی و تأیید نشده است.",
   unauthorized: "احراز هویت درگاه لازم است؛ تنظیمات اتصال را بررسی کنید.",

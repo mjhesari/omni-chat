@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -15,6 +16,8 @@ import { Modal } from "@/components/ui/modal";
 import { useChat } from "./chat-provider";
 
 export function ModelPicker() {
+  const { t } = useI18n();
+
   const {
     targets,
     target,
@@ -78,7 +81,9 @@ export function ModelPicker() {
       <button
         type="button"
         className="model-trigger"
-        aria-label={`انتخاب مدل یا کامبو؛ ${target?.name ?? "در حال بارگذاری"}`}
+        aria-label={t("انتخاب مدل یا کامبو؛ {0}", {
+          "0": target?.name ?? t("در حال بارگذاری"),
+        })}
         aria-haspopup="dialog"
         disabled={streaming || (!storageReady && catalogStatus !== "error")}
         onClick={() => {
@@ -94,9 +99,13 @@ export function ModelPicker() {
         )}
         <span dir="ltr">
           {target?.name ??
-            (catalogStatus === "loading" ? "در حال بارگذاری…" : "انتخاب مدل")}
+            (catalogStatus === "loading"
+              ? t("در حال بارگذاری…")
+              : t("انتخاب مدل"))}
         </span>
-        {target?.kind === "combo" && <span className="target-kind">کامبو</span>}
+        {target?.kind === "combo" && (
+          <span className="target-kind">{t("کامبو")}</span>
+        )}
         <ChevronDown size={15} aria-hidden="true" />
       </button>
       <Modal
@@ -107,17 +116,17 @@ export function ModelPicker() {
         <div onKeyDown={navigateOptions}>
           <div className="picker-heading">
             <div>
-              <h2 id="model-picker-title">مدل یا کامبوی شما</h2>
+              <h2 id="model-picker-title">{t("مدل یا کامبوی شما")}</h2>
               <p>
                 {mode === "gateway"
-                  ? "فهرست دریافت‌شده از OmniRoute"
-                  : "فهرست نمونه · Mock"}
+                  ? t("فهرست دریافت‌شده از OmniRoute")
+                  : t("فهرست نمونه · Mock")}
               </p>
             </div>
             <button
               type="button"
               className="icon-button"
-              aria-label="بستن انتخاب مدل"
+              aria-label={t("بستن انتخاب مدل")}
               onClick={() => dialog.current?.close()}
             >
               <X size={19} aria-hidden="true" />
@@ -127,8 +136,8 @@ export function ModelPicker() {
             <Search size={18} aria-hidden="true" />
             <input
               ref={searchInput}
-              aria-label="جستجوی مدل یا کامبو"
-              placeholder="جستجوی نام یا ارائه‌دهنده…"
+              aria-label={t("جستجوی مدل یا کامبو")}
+              placeholder={t("جستجوی نام یا ارائه‌دهنده…")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -142,8 +151,8 @@ export function ModelPicker() {
             }
             aria-label={
               mode === "gateway"
-                ? "مدل‌ها و کامبوهای درگاه"
-                : "مدل‌ها و کامبوهای نمونه"
+                ? t("مدل‌ها و کامبوهای درگاه")
+                : t("مدل‌ها و کامبوهای نمونه")
             }
             aria-busy={catalogStatus === "loading"}
           >
@@ -151,8 +160,8 @@ export function ModelPicker() {
               <div className="picker-state" role="status">
                 <LoaderCircle size={21} className="spin" aria-hidden="true" />
                 {mode === "gateway"
-                  ? "در حال دریافت مدل‌های درگاه…"
-                  : "در حال بارگذاری مدل‌های نمونه…"}
+                  ? t("در حال دریافت مدل‌های درگاه…")
+                  : t("در حال بارگذاری مدل‌های نمونه…")}
               </div>
             )}
             {catalogStatus === "error" && (
@@ -160,30 +169,30 @@ export function ModelPicker() {
                 <p role="alert">
                   {mode === "gateway"
                     ? catalogError
-                    : "دریافت فهرست نمونه ناموفق بود."}
+                    : t("دریافت فهرست نمونه ناموفق بود.")}
                 </p>
                 <button
                   type="button"
                   className="secondary-button"
                   onClick={retryCatalog}
                 >
-                  تلاش دوباره
+                  {t("تلاش دوباره")}
                 </button>
               </div>
             )}
             {catalogStatus === "ready" && filtered.length === 0 && (
               <div className="picker-state" role="status">
-                مدل یا کامبویی با این عبارت پیدا نشد.
+                {t("مدل یا کامبویی با این عبارت پیدا نشد.")}
               </div>
             )}
             {catalogStatus === "ready" &&
               groups.map((group) => (
-                <div role="group" aria-label={group} key={group}>
+                <div role="group" aria-label={t(group)} key={t(group)}>
                   <p className="picker-group-label">
                     {group === "علاقه‌مندی‌ها" && (
                       <Star size={13} aria-hidden="true" />
                     )}
-                    {group}
+                    {" "}{t(group)}
                   </p>
                   {filtered
                     .filter(
@@ -217,14 +226,14 @@ export function ModelPicker() {
                           <span className="target-option-name">
                             <b dir="ltr">{item.name}</b>
                             <span className="target-kind">
-                              {item.kind === "combo" ? "کامبو" : "مدل"}
+                              {item.kind === "combo" ? t("کامبو") : t("مدل")}
                             </span>
                           </span>
                           <span className="target-description">
                             {item.status === "unavailable"
-                              ? "خارج از دسترس · نمونه"
+                              ? t("خارج از دسترس · نمونه")
                               : item.status === "unknown"
-                                ? "وضعیت نامشخص · نمونه"
+                                ? t("وضعیت نامشخص · نمونه")
                                 : item.description}
                           </span>
                         </span>
@@ -242,8 +251,12 @@ export function ModelPicker() {
           </div>
           <p className="picker-footnote">
             {mode === "gateway"
-              ? "شناسه‌ها از درگاه دریافت شده‌اند؛ فهرست‌شدن به‌تنهایی موفقیت تولید پاسخ را تضمین نمی‌کند."
-              : "این فهرست از درگاه دریافت نشده و نشان‌دهندهٔ مدل‌های واقعی شما نیست."}
+              ? t(
+                  "شناسه‌ها از درگاه دریافت شده‌اند؛ فهرست‌شدن به‌تنهایی موفقیت تولید پاسخ را تضمین نمی‌کند.",
+                )
+              : t(
+                  "این فهرست از درگاه دریافت نشده و نشان‌دهندهٔ مدل‌های واقعی شما نیست.",
+                )}
           </p>
         </div>
       </Modal>

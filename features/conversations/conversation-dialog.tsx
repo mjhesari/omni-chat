@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Archive, Pencil, Trash2, X } from "lucide-react";
@@ -18,6 +19,8 @@ export function ConversationDialog({
   action: ConversationAction;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
+
   const { renameConversation, archiveConversation, deleteConversation } =
     useChat();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -80,7 +83,7 @@ export function ConversationDialog({
         <button
           type="button"
           className="icon-button"
-          aria-label="بستن پنجرهٔ گفتگو"
+          aria-label={t("بستن پنجرهٔ گفتگو")}
           onClick={() => dialog.current?.close()}
         >
           <X size={19} aria-hidden="true" />
@@ -90,7 +93,7 @@ export function ConversationDialog({
       <form noValidate onSubmit={submit}>
         {action.kind === "rename" ? (
           <label className="management-field">
-            نام گفتگو
+            {t("نام گفتگو")}
             <input
               ref={input}
               maxLength={80}
@@ -110,14 +113,18 @@ export function ConversationDialog({
             </p>
             <p className="dialog-explanation">
               {action.kind === "archive"
-                ? "گفتگو از فهرست اصلی کنار می‌رود. می‌توانید آن را از بخش بایگانی بازگردانید. پاسخ در حال تولید نیز متوقف می‌شود."
-                : "این گفتگو، پیام‌ها و پیش‌نویس آن از این مرورگر حذف می‌شوند. این کار قابل بازگشت نیست."}
+                ? t(
+                    "گفتگو از فهرست اصلی کنار می‌رود. می‌توانید آن را از بخش بایگانی بازگردانید. پاسخ در حال تولید نیز متوقف می‌شود.",
+                  )
+                : t(
+                    "این گفتگو، پیام‌ها و پیش‌نویس آن از این مرورگر حذف می‌شوند. این کار قابل بازگشت نیست.",
+                  )}
             </p>
           </>
         )}
         {error && (
           <p id="rename-error" className="inline-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="dialog-actions">
@@ -126,7 +133,7 @@ export function ConversationDialog({
             className="secondary-button"
             onClick={() => dialog.current?.close()}
           >
-            انصراف
+            {t("انصراف")}
           </button>
           <button
             type="submit"
@@ -135,10 +142,10 @@ export function ConversationDialog({
             }
           >
             {action.kind === "rename"
-              ? "ذخیرهٔ نام"
+              ? t("ذخیرهٔ نام")
               : action.kind === "archive"
-                ? "تأیید بایگانی"
-                : "تأیید حذف گفتگو"}
+                ? t("تأیید بایگانی")
+                : t("تأیید حذف گفتگو")}
           </button>
         </div>
       </form>

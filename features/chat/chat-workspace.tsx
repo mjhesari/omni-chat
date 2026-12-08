@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -22,6 +23,8 @@ import { usePreferences } from "@/features/settings/preferences-provider";
 const starterIcons = [Lightbulb, Code2, Blocks];
 
 export function ChatWorkspace() {
+  const { t } = useI18n();
+
   const {
     active,
     streaming,
@@ -71,23 +74,23 @@ export function ChatWorkspace() {
           <ModelPicker />
           <span className="chat-mode-label">
             {mode === "gateway"
-              ? "درگاه واقعی"
+              ? t("درگاه واقعی")
               : target?.kind === "combo"
-                ? "کامبوی نمونه"
-                : "مدل نمونه"}
+                ? t("کامبوی نمونه")
+                : t("مدل نمونه")}
           </span>
         </div>
         <div className="chat-toolbar-actions">
           {streaming && (
             <span className="toolbar-stream-status" role="status">
-              در حال پاسخ…
+              {t("در حال پاسخ…")}
             </span>
           )}
           <button
             type="button"
             className="icon-button"
-            aria-label="شروع گفتگوی جدید"
-            title="شروع گفتگوی جدید"
+            aria-label={t("شروع گفتگوی جدید")}
+            title={t("شروع گفتگوی جدید")}
             onClick={newConversation}
             disabled={!storageReady}
           >
@@ -98,20 +101,21 @@ export function ChatWorkspace() {
       </div>
       {catalogStatus === "error" && (
         <div className="storage-notice" role="alert">
-          <p>{catalogError}</p>
+          <p>{t(catalogError)}</p>
           <button
             type="button"
             className="secondary-button"
             onClick={retryCatalog}
           >
-            تلاش دوباره
+            {t("تلاش دوباره")}
           </button>
         </div>
       )}
       {mode === "gateway" && catalogStatus === "ready" && !target && (
         <p className="field-hint" role="status">
-          مدل این گفتگو در فهرست فعلی نیست؛ یک مدل یا کامبوی درگاه را انتخاب
-          کنید.
+          {t(
+            "مدل این گفتگو در فهرست فعلی نیست؛ یک مدل یا کامبوی درگاه را انتخاب کنید.",
+          )}
         </p>
       )}
       <div
@@ -135,12 +139,14 @@ export function ChatWorkspace() {
               <Network size={32} strokeWidth={1.5} aria-hidden="true" />
             </div>
             <p className="eyebrow">
-              فضای کاری اختصاصی شما برای <span dir="ltr">OmniRoute</span>
+              {t("فضای کاری اختصاصی شما برای")}
+              {" "}<span dir="ltr">OmniRoute</span>
             </p>
             <h1 id="chat-welcome-title">
-              امروز از کجا <span>شروع کنیم؟</span>
+              {t("امروز از کجا")}
+              {" "}<span>{t("شروع کنیم؟")}</span>
             </h1>
-            <p>یک ایده، یک سؤال یا کاری که منتظر شروع است.</p>
+            <p>{t("یک ایده، یک سؤال یا کاری که منتظر شروع است.")}</p>
             <div className="starter-grid">
               {promptStarters.map((starter, index) => {
                 const Icon = starterIcons[index];
@@ -156,8 +162,8 @@ export function ChatWorkspace() {
                     }}
                   >
                     <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
-                    <strong>{starter.title}</strong>
-                    <span>{starter.description}</span>
+                    <strong>{t(starter.title)}</strong>
+                    <span>{t(starter.description)}</span>
                   </button>
                 );
               })}
@@ -165,8 +171,10 @@ export function ChatWorkspace() {
             <div className="mock-welcome-note">
               <Sparkles size={15} aria-hidden="true" />
               {mode === "gateway"
-                ? "چت واقعی · با ارسال، متن گفتگو به OmniRoute فرستاده می‌شود."
-                : "نسخهٔ آزمایشی چت · پاسخ‌ها از پیش آماده هستند."}
+                ? t(
+                    "چت واقعی · با ارسال، متن گفتگو به OmniRoute فرستاده می‌شود.",
+                  )
+                : t("نسخهٔ آزمایشی چت · پاسخ‌ها از پیش آماده هستند.")}
             </div>
           </section>
         ) : (
@@ -177,7 +185,7 @@ export function ChatWorkspace() {
         <button
           type="button"
           className="scroll-bottom-button"
-          aria-label="رفتن به آخرین پیام"
+          aria-label={t("رفتن به آخرین پیام")}
           onClick={scrollToBottom}
         >
           <ArrowDown size={17} aria-hidden="true" />

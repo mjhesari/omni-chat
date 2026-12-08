@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -13,6 +14,8 @@ import { GatewayResult } from "./gateway-result";
 import { SettingsNav } from "@/features/settings/settings-nav";
 
 function ConnectionForm() {
+  const { t } = useI18n();
+
   const { settings, draft, setDraft, configure, checking } = useGateway();
   const [errors, setErrors] = useState<GatewaySettingsErrors>({});
   const [feedback, setFeedback] = useState("");
@@ -44,16 +47,17 @@ function ConnectionForm() {
       aria-labelledby="connection-form-title"
     >
       <div className="gateway-section-heading">
-        <h2 id="connection-form-title">مشخصات اتصال</h2>
-        <span className="sample-tag">محلی · Mock</span>
+        <h2 id="connection-form-title">{t("مشخصات اتصال")}</h2>
+        <span className="sample-tag">{t("محلی · Mock")}</span>
       </div>
       <form noValidate onSubmit={save} className="connection-form">
         <p className="field-hint">
-          پیش‌نویس اتصال با جابه‌جایی صفحات حفظ می‌شود. ذخیره و لغو این فرم
-          مستقل از ترجیحات عمومی است.
+          {t(
+            "پیش‌نویس اتصال با جابه‌جایی صفحات حفظ می‌شود. ذخیره و لغو این فرم مستقل از ترجیحات عمومی است.",
+          )}
         </p>
         <label className="management-field">
-          نام اتصال
+          {t("نام اتصال")}
           <input
             value={draft.safeDisplayName}
             maxLength={60}
@@ -71,11 +75,11 @@ function ConnectionForm() {
         </label>
         {errors.safeDisplayName && (
           <p id="connection-name-error" className="inline-error" role="alert">
-            {errors.safeDisplayName}
+            {t(errors.safeDisplayName)}
           </p>
         )}
         <label className="management-field">
-          نشانی پایهٔ درگاه
+          {t("نشانی پایهٔ درگاه")}
           <input
             type="url"
             value={draft.baseUrl}
@@ -100,15 +104,16 @@ function ConnectionForm() {
         </label>
         {errors.baseUrl && (
           <p id="connection-url-error" className="inline-error" role="alert">
-            {errors.baseUrl}
+            {t(errors.baseUrl)}
           </p>
         )}
         <p id="connection-url-hint" className="field-hint">
-          نشانی بالا فقط مثال است. نشانی و پورت صحیح را از تنظیمات نصب خود
-          بردارید؛ هیچ مسیر API به آن اضافه نمی‌شود.
+          {t(
+            "نشانی بالا فقط مثال است. نشانی و پورت صحیح را از تنظیمات نصب خود بردارید؛ هیچ مسیر API به آن اضافه نمی‌شود.",
+          )}
         </p>
         <label className="management-field">
-          کلید API · نمونه
+          {t("کلید API · نمونه")}
           <input
             type="password"
             value="demo-placeholder"
@@ -121,8 +126,9 @@ function ConnectionForm() {
         </label>
         <p id="connection-key-hint" className="field-hint">
           <LockKeyhole size={14} aria-hidden="true" />
-          فیلد نمونه غیرفعال است. کلید واقعی وارد، ارسال یا ذخیره نمی‌شود؛ تنظیم
-          امن کلید در مرحلهٔ integration انجام خواهد شد.
+          {t(
+            "فیلد نمونه غیرفعال است. کلید واقعی وارد، ارسال یا ذخیره نمی‌شود؛ تنظیم امن کلید در مرحلهٔ integration انجام خواهد شد.",
+          )}
         </p>
         <div className="dialog-actions">
           <button
@@ -135,30 +141,31 @@ function ConnectionForm() {
               setFeedback("");
             }}
           >
-            انصراف از تغییرات
+            {t("انصراف از تغییرات")}
           </button>
           <button type="submit" className="primary-button" disabled={checking}>
             <Save size={16} aria-hidden="true" />
-            ذخیرهٔ تنظیمات
+            {t("ذخیرهٔ تنظیمات")}
           </button>
         </div>
         {feedback && (
           <p className="connection-save-feedback" role="status">
             <Check size={16} aria-hidden="true" />
-            {feedback}
+            {t(feedback)}
           </p>
         )}
       </form>
       <div className="connection-test-section">
-        <h3>آزمایش تنظیمات ذخیره‌شده</h3>
+        <h3>{t("آزمایش تنظیمات ذخیره‌شده")}</h3>
         <p>
-          این کنترل فقط رفتار رابط را شبیه‌سازی می‌کند و به نشانی واردشده
-          درخواست نمی‌فرستد.
+          {t(
+            "این کنترل فقط رفتار رابط را شبیه‌سازی می‌کند و به نشانی واردشده درخواست نمی‌فرستد.",
+          )}
         </p>
         <GatewayControls disabled={dirty} />
         {dirty && (
           <p className="field-hint">
-            برای آزمایش، ابتدا تغییرات را ذخیره یا لغو کنید.
+            {t("برای آزمایش، ابتدا تغییرات را ذخیره یا لغو کنید.")}
           </p>
         )}
       </div>
@@ -167,6 +174,8 @@ function ConnectionForm() {
 }
 
 export function ConnectionPage() {
+  const { t } = useI18n();
+
   const { ready, storageError } = useGateway();
   return (
     <div className="collection-page gateway-page">
@@ -176,20 +185,24 @@ export function ConnectionPage() {
             <p className="eyebrow" dir="ltr">
               SETTINGS / CONNECTION
             </p>
-            <h1>یک اتصال، برای همهٔ مدل‌ها</h1>
-            <p>نشانی درگاه را آماده کنید و وضعیت‌های رابط را امتحان کنید.</p>
+            <h1>{t("یک اتصال، برای همهٔ مدل‌ها")}</h1>
+            <p>
+              {t("نشانی درگاه را آماده کنید و وضعیت‌های رابط را امتحان کنید.")}
+            </p>
           </div>
           <Link href="/gateway" className="secondary-button">
             <Network size={17} aria-hidden="true" />
-            نمای کلی درگاه
+            {t("نمای کلی درگاه")}
           </Link>
         </div>
         <SettingsNav />
         <div className="gateway-mock-notice">
           <Info size={18} aria-hidden="true" />
           <p>
-            <strong>تنظیمات نمایشی · Mock</strong> ذخیرهٔ نشانی یا موفقیت آزمایش،
-            اتصال واقعی ایجاد نمی‌کند. همهٔ پاسخ‌های چت همچنان آزمایشی هستند.
+            <strong>{t("تنظیمات نمایشی · Mock")}</strong>
+            {" "}{t(
+              "ذخیرهٔ نشانی یا موفقیت آزمایش، اتصال واقعی ایجاد نمی‌کند. همهٔ پاسخ‌های چت همچنان آزمایشی هستند.",
+            )}
           </p>
         </div>
         {storageError && (
@@ -202,7 +215,7 @@ export function ConnectionPage() {
             <ConnectionForm />
           ) : (
             <div className="collection-loading" role="status">
-              در حال خواندن تنظیمات اتصال…
+              {t("در حال خواندن تنظیمات اتصال…")}
             </div>
           )}
           <div className="connection-aside">
@@ -210,17 +223,21 @@ export function ConnectionPage() {
             <section className="connection-guidance">
               <h2>
                 <Info size={18} aria-hidden="true" />
-                پیش از اتصال واقعی
+                {t("پیش از اتصال واقعی")}
               </h2>
               <ul>
-                <li>نسخهٔ نصب‌شده و endpointهای موجود باید ابتدا تأیید شوند.</li>
                 <li>
-                  کلید واقعی در کد مرورگر یا نشانی URL قرار نمی‌گیرد؛ روش
-                  نگهداری سمت سرور در مرحلهٔ integration مشخص می‌شود.
+                  {t("نسخهٔ نصب‌شده و endpointهای موجود باید ابتدا تأیید شوند.")}
                 </li>
                 <li>
-                  برای درگاه محلی، نشانی باید از محیط اجرای سرور قابل دسترسی
-                  باشد. دسترسی شبکه و CORS هنگام اتصال واقعی بررسی می‌شوند.
+                  {t(
+                    "کلید واقعی در کد مرورگر یا نشانی URL قرار نمی‌گیرد؛ روش نگهداری سمت سرور در مرحلهٔ integration مشخص می‌شود.",
+                  )}
+                </li>
+                <li>
+                  {t(
+                    "برای درگاه محلی، نشانی باید از محیط اجرای سرور قابل دسترسی باشد. دسترسی شبکه و CORS هنگام اتصال واقعی بررسی می‌شوند.",
+                  )}
                 </li>
               </ul>
             </section>

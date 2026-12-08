@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,6 +22,8 @@ import { ModelDetail } from "./model-detail";
 import { ModelComparison } from "./model-comparison";
 
 function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
+  const { locale, t } = useI18n();
+
   const { preferences } = usePreferences();
   const catalog = useCatalog();
   const {
@@ -98,8 +101,8 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
             <p className="eyebrow" dir="ltr">
               GATEWAY / MODELS
             </p>
-            <h1>مدل مناسب کار شما</h1>
-            <p>قابلیت‌ها را ببینید، مقایسه کنید و یک گفتگو شروع کنید.</p>
+            <h1>{t("مدل مناسب کار شما")}</h1>
+            <p>{t("قابلیت‌ها را ببینید، مقایسه کنید و یک گفتگو شروع کنید.")}</p>
           </div>
           <CatalogControls
             scenario={catalog.scenario}
@@ -110,9 +113,10 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
         <div className="catalog-notice">
           <Cpu size={18} aria-hidden="true" />
           <p>
-            <strong>فهرست مدل‌های مستقل · Mock</strong> اطلاعات این صفحه نمونه
-            است؛ پنجرهٔ زمینه یا قابلیت ناموجود حدس زده نمی‌شود. کامبوها در این
-            فهرست قرار ندارند.
+            <strong>{t("فهرست مدل‌های مستقل · Mock")}</strong>
+            {" "}{t(
+              "اطلاعات این صفحه نمونه است؛ پنجرهٔ زمینه یا قابلیت ناموجود حدس زده نمی‌شود. کامبوها در این فهرست قرار ندارند.",
+            )}
           </p>
         </div>
         {favoritesError && (
@@ -124,7 +128,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                 className="secondary-button"
                 onClick={retryFavorites}
               >
-                تلاش دوباره برای ذخیرهٔ علاقه‌مندی‌ها
+                {t("تلاش دوباره برای ذخیرهٔ علاقه‌مندی‌ها")}
               </button>
             )}
           </div>
@@ -134,24 +138,28 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
-              aria-label="جستجوی مدل‌ها"
+              aria-label={t("جستجوی مدل‌ها")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="نام، شناسه یا ارائه‌دهنده…"
+              placeholder={t("نام، شناسه یا ارائه‌دهنده…")}
             />
           </label>
           <label className="catalog-select-label">
-            ارائه‌دهنده
+            {t("ارائه‌دهنده")}
             <select
-              aria-label="فیلتر ارائه‌دهندهٔ مدل"
+              aria-label={t("فیلتر ارائه‌دهندهٔ مدل")}
               value={providerFilter}
               onChange={(event) => setProviderFilter(event.target.value)}
             >
-              <option value="all">همهٔ ارائه‌دهندگان</option>
+              <option value="all">{t("همهٔ ارائه‌دهندگان")}</option>
               {providerFilter !== "all" &&
                 !providers.some(
                   (provider) => provider.id === providerFilter,
-                ) && <option value={providerFilter}>ارائه‌دهندهٔ نامشخص</option>}
+                ) && (
+                  <option value={providerFilter}>
+                    {t("ارائه‌دهندهٔ نامشخص")}
+                  </option>
+                )}
               {providers.map((provider) => (
                 <option key={provider.id} value={provider.id}>
                   {provider.name ?? provider.id}
@@ -160,32 +168,32 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
             </select>
           </label>
           <label className="catalog-select-label">
-            قابلیت
+            {t("قابلیت")}
             <select
-              aria-label="فیلتر قابلیت مدل"
+              aria-label={t("فیلتر قابلیت مدل")}
               value={capability}
               onChange={(event) => setCapability(event.target.value)}
             >
-              <option value="all">همهٔ قابلیت‌ها</option>
+              <option value="all">{t("همهٔ قابلیت‌ها")}</option>
               {capabilities.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
               ))}
-              <option value="unknown">نامشخص</option>
+              <option value="unknown">{t("نامشخص")}</option>
             </select>
           </label>
           <label className="catalog-select-label">
-            وضعیت
+            {t("وضعیت")}
             <select
-              aria-label="فیلتر وضعیت مدل"
+              aria-label={t("فیلتر وضعیت مدل")}
               value={status}
               onChange={(event) => setStatus(event.target.value)}
             >
-              <option value="all">همهٔ وضعیت‌ها</option>
-              <option value="available">در دسترس</option>
-              <option value="unavailable">خارج از دسترس</option>
-              <option value="unknown">نامشخص</option>
+              <option value="all">{t("همهٔ وضعیت‌ها")}</option>
+              <option value="available">{t("در دسترس")}</option>
+              <option value="unavailable">{t("خارج از دسترس")}</option>
+              <option value="unknown">{t("نامشخص")}</option>
             </select>
           </label>
           <button
@@ -195,34 +203,37 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
             onClick={() => setFavoritesOnly((current) => !current)}
           >
             <Star size={15} aria-hidden="true" />
-            فقط علاقه‌مندی‌ها
+            {t("فقط علاقه‌مندی‌ها")}
           </button>
           <button
             type="button"
             className="catalog-link-button"
             onClick={resetFilters}
           >
-            پاک کردن فیلترها
+            {t("پاک کردن فیلترها")}
           </button>
         </div>
         <div className="catalog-model-toolbar">
           <p aria-live="polite">
-            {filtered.length.toLocaleString("fa-IR")} مدل مستقل
+            {filtered.length.toLocaleString(locale)}
+            {" "}{t("مدل مستقل")}
           </p>
-          <span>برای مقایسه، ۲ تا ۴ مدل انتخاب کنید.</span>
+          <span>{t("برای مقایسه، ۲ تا ۴ مدل انتخاب کنید.")}</span>
         </div>
         {selectedModels.length > 0 && (
           <div className="model-comparison-bar">
             <span>
-              {selectedModels.length.toLocaleString("fa-IR")} مدل برای مقایسه
-              انتخاب شده
+              {selectedModels.length.toLocaleString(locale)}
+              {" "}{t("مدل برای مقایسه انتخاب شده")}
             </span>
             <div className="comparison-selected-tags">
               {selectedModels.map((model) => (
                 <button
                   type="button"
                   key={model.id}
-                  aria-label={`حذف ${model.displayName ?? model.id} از مقایسه`}
+                  aria-label={t("حذف {0} از مقایسه", {
+                    "0": model.displayName ?? model.id,
+                  })}
                   onClick={() => toggleSelected(model.id)}
                 >
                   <span dir="ltr">{model.displayName ?? model.id}</span>
@@ -236,7 +247,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                 className="secondary-button"
                 onClick={() => setSelectedIds([])}
               >
-                پاک کردن انتخاب‌ها
+                {t("پاک کردن انتخاب‌ها")}
               </button>
               <button
                 type="button"
@@ -245,7 +256,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                 onClick={() => setComparing(true)}
               >
                 <Columns3 size={16} aria-hidden="true" />
-                مقایسهٔ مدل‌ها
+                {t("مقایسهٔ مدل‌ها")}
               </button>
             </div>
           </div>
@@ -261,8 +272,8 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
             status="empty"
             emptyTitle={
               models.length
-                ? "مدلی با این فیلترها پیدا نشد"
-                : "فهرست مدل‌ها خالی است"
+                ? t("مدلی با این فیلترها پیدا نشد")
+                : t("فهرست مدل‌ها خالی است")
             }
             onRetry={() => {
               resetFilters();
@@ -272,7 +283,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
         ) : (
           <section
             className="catalog-model-list"
-            aria-label="فهرست مدل‌های مستقل"
+            aria-label={t("فهرست مدل‌های مستقل")}
           >
             {filtered.map((model) => {
               const favorite = favoriteIds.includes(model.id);
@@ -294,7 +305,9 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                     <label className="model-compare-checkbox">
                       <input
                         type="checkbox"
-                        aria-label={`مقایسهٔ ${model.displayName ?? model.id}`}
+                        aria-label={t("مقایسهٔ {0}", {
+                          "0": model.displayName ?? model.id,
+                        })}
                         checked={selected}
                         disabled={!selected && selectedIds.length >= 4}
                         onChange={() => toggleSelected(model.id)}
@@ -311,13 +324,16 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                     <button
                       type="button"
                       className={`icon-button model-favorite-button ${favorite ? "model-is-favorite" : ""}`}
-                      aria-label={`${favorite ? "حذف از" : "افزودن به"} علاقه‌مندی‌ها؛ ${model.displayName ?? model.id}`}
+                      aria-label={t("{0} علاقه‌مندی‌ها؛ {1}", {
+                        "0": favorite ? t("حذف از") : t("افزودن به"),
+                        "1": model.displayName ?? model.id,
+                      })}
                       aria-pressed={favorite}
                       disabled={!favoritesReady}
                       title={
                         favorite
-                          ? "حذف از علاقه‌مندی‌ها"
-                          : "افزودن به علاقه‌مندی‌ها"
+                          ? t("حذف از علاقه‌مندی‌ها")
+                          : t("افزودن به علاقه‌مندی‌ها")
                       }
                       onClick={() => toggleFavorite(model.id)}
                     >
@@ -331,21 +347,21 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                   <div className="model-card-main">
                     <dl className="model-card-facts">
                       <div>
-                        <dt>ارائه‌دهنده</dt>
+                        <dt>{t("ارائه‌دهنده")}</dt>
                         <dd dir="ltr">{provider?.name ?? model.providerId}</dd>
                       </div>
                       <div>
-                        <dt>پنجرهٔ زمینه (توکن)</dt>
+                        <dt>{t("پنجرهٔ زمینه (توکن)")}</dt>
                         <dd>
-                          {model.contextWindow?.toLocaleString("fa-IR") ??
-                            "نامشخص"}
+                          {model.contextWindow?.toLocaleString(locale) ??
+                            t("نامشخص")}
                         </dd>
                       </div>
                     </dl>
                     {preferences.showModelCapabilities && (
                       <div
                         className="catalog-capabilities"
-                        aria-label="قابلیت‌های نمونه"
+                        aria-label={t("قابلیت‌های نمونه")}
                       >
                         {model.capabilities ? (
                           model.capabilities.map((item) => (
@@ -353,7 +369,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                           ))
                         ) : (
                           <span className="unknown-capability">
-                            قابلیت‌ها نامشخص
+                            {t("قابلیت‌ها نامشخص")}
                           </span>
                         )}
                       </div>
@@ -365,7 +381,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                         onClick={() => setDetail(model)}
                       >
                         <Eye size={15} aria-hidden="true" />
-                        جزئیات مدل
+                        {t("جزئیات مدل")}
                       </button>
                       <button
                         type="button"
@@ -373,10 +389,10 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                         disabled={mode === "gateway" || !canStart}
                         title={
                           streaming
-                            ? "ابتدا پاسخ جاری را متوقف کنید"
+                            ? t("ابتدا پاسخ جاری را متوقف کنید")
                             : model.status !== "available"
-                              ? "وضعیت مدل برای گفتگو در دسترس نیست"
-                              : "یک گفتگوی تازه؛ پیش‌نویس قبلی حفظ می‌شود"
+                              ? t("وضعیت مدل برای گفتگو در دسترس نیست")
+                              : t("یک گفتگوی تازه؛ پیش‌نویس قبلی حفظ می‌شود")
                         }
                         onClick={() => {
                           if (startWithTarget(model.id)) router.push("/chat");
@@ -384,8 +400,8 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                       >
                         <MessageSquare size={15} aria-hidden="true" />
                         {mode === "gateway"
-                          ? "نمونه؛ چت غیرفعال"
-                          : "استفاده در چت"}
+                          ? t("نمونه؛ چت غیرفعال")
+                          : t("استفاده در چت")}
                       </button>
                     </div>
                   </div>
@@ -395,8 +411,9 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
           </section>
         )}
         <p className="collection-footnote">
-          علاقه‌مندی‌ها فقط در همین مرورگر ذخیره می‌شوند. مقایسهٔ نمونه شامل
-          قیمت، سرعت یا رتبه‌بندی مدل‌ها نیست.
+          {t(
+            "علاقه‌مندی‌ها فقط در همین مرورگر ذخیره می‌شوند. مقایسهٔ نمونه شامل قیمت، سرعت یا رتبه‌بندی مدل‌ها نیست.",
+          )}
         </p>
       </div>
       {detail && (

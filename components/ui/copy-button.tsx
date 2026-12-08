@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
@@ -12,6 +13,8 @@ export function CopyButton({
   label: string;
   disabled?: boolean;
 }) {
+  const { t } = useI18n();
+
   const [feedback, setFeedback] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -39,18 +42,18 @@ export function CopyButton({
         className="text-action"
         onClick={copy}
         disabled={disabled}
-        aria-label={label}
-        title={label}
+        aria-label={t(label)}
+        title={t(label)}
       >
         {feedback === "کپی شد" ? (
           <Check size={15} aria-hidden="true" />
         ) : (
           <Copy size={15} aria-hidden="true" />
         )}
-        <span>{label}</span>
+        <span>{t(label)}</span>
       </button>
       <span className="copy-feedback" role="status">
-        {feedback}
+        {t(feedback)}
       </span>
     </span>
   );

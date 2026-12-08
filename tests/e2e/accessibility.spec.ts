@@ -199,7 +199,7 @@ test("@a11y sidebar, skip link, reduced motion and hover contrast", async ({
   }
   await go(page, "/settings/connection");
   const primary = page.getByRole("button", {
-    name: "ذخیرهٔ تنظیمات",
+    name: "ذخیره و اعمال",
     exact: true,
   });
   await primary.hover();

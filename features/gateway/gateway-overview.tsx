@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import Link from "next/link";
 import {
@@ -20,6 +21,8 @@ import { GatewayControls } from "./gateway-controls";
 import { GatewayResult } from "./gateway-result";
 
 export function GatewayOverviewPage() {
+  const { locale, t } = useI18n();
+
   const { overview, checking, settings, ready, storageError } = useGateway();
   const stats = [
     {
@@ -57,20 +60,21 @@ export function GatewayOverviewPage() {
             <p className="eyebrow" dir="ltr">
               GATEWAY / OVERVIEW
             </p>
-            <h1>یک نگاه به درگاه شما</h1>
-            <p>وضعیت اتصال و ارائه‌دهندگان، در یک نمای روشن.</p>
+            <h1>{t("یک نگاه به درگاه شما")}</h1>
+            <p>{t("وضعیت اتصال و ارائه‌دهندگان، در یک نمای روشن.")}</p>
           </div>
           <Link href="/settings/connection" className="secondary-button">
             <Settings2 size={17} aria-hidden="true" />
-            تنظیم اتصال
+            {t("تنظیم اتصال")}
           </Link>
         </div>
         <div className="gateway-mock-notice">
           <Network size={18} aria-hidden="true" />
           <p>
-            <strong>محیط آزمایشی · Mock</strong> همهٔ وضعیت‌ها و اطلاعات
-            ارائه‌دهندگان در این صفحه شبیه‌سازی شده‌اند. هیچ درخواست واقعی به
-            درگاه ارسال نمی‌شود.
+            <strong>{t("محیط آزمایشی · Mock")}</strong>
+            {" "}{t(
+              "همهٔ وضعیت‌ها و اطلاعات ارائه‌دهندگان در این صفحه شبیه‌سازی شده‌اند. هیچ درخواست واقعی به درگاه ارسال نمی‌شود.",
+            )}
           </p>
         </div>
         {storageError && (
@@ -84,46 +88,49 @@ export function GatewayOverviewPage() {
             className="gateway-test-card"
             aria-labelledby="gateway-test-title"
           >
-            <span className="section-eyebrow">آزمایش تجربهٔ اتصال</span>
-            <h2 id="gateway-test-title">وضعیت‌های مختلف را امتحان کنید</h2>
+            <span className="section-eyebrow">{t("آزمایش تجربهٔ اتصال")}</span>
+            <h2 id="gateway-test-title">
+              {t("وضعیت‌های مختلف را امتحان کنید")}
+            </h2>
             <p>
-              یک سناریو انتخاب کنید و رفتار رابط را در حالت موفق، خطا، نامشخص یا
-              بدون داده ببینید.
+              {t(
+                "یک سناریو انتخاب کنید و رفتار رابط را در حالت موفق، خطا، نامشخص یا بدون داده ببینید.",
+              )}
             </p>
             <GatewayControls />
             {!settings.baseUrl && (
               <p className="field-hint">
-                برای فعال شدن آزمایش، ابتدا نشانی نمونه را ذخیره کنید.
+                {t("برای فعال شدن آزمایش، ابتدا نشانی نمونه را ذخیره کنید.")}
               </p>
             )}
             <Link href="/chat" className="gateway-text-link">
               <MessageSquare size={15} aria-hidden="true" />
-              رفتن به چت آزمایشی
+              {t("رفتن به چت آزمایشی")}
             </Link>
           </section>
         </div>
         <section
           className="gateway-stats"
-          aria-label="خلاصهٔ داده‌های نمونه"
+          aria-label={t("خلاصهٔ داده‌های نمونه")}
           aria-busy={checking || !ready}
         >
           {stats.map(({ label, icon: Icon, value, hint }) => (
-            <article className="gateway-stat-card" key={label}>
+            <article className="gateway-stat-card" key={t(label)}>
               <div>
-                <span>{label}</span>
+                <span>{t(label)}</span>
                 <Icon size={18} aria-hidden="true" />
               </div>
               {checking || !ready ? (
                 <span
                   className="gateway-value-skeleton"
-                  aria-label="در حال بارگذاری"
+                  aria-label={t("در حال بارگذاری")}
                 />
               ) : (
                 <strong>
-                  {value === undefined ? "—" : value.toLocaleString("fa-IR")}
+                  {value === undefined ? "—" : value.toLocaleString(locale)}
                 </strong>
               )}
-              <p>{value === undefined ? "در دسترس نیست" : hint}</p>
+              <p>{value === undefined ? t("در دسترس نیست") : t(hint)}</p>
             </article>
           ))}
         </section>
@@ -133,12 +140,12 @@ export function GatewayOverviewPage() {
             aria-labelledby="provider-summary-title"
           >
             <div className="gateway-section-heading">
-              <h2 id="provider-summary-title">ارائه‌دهندگان</h2>
-              <span className="sample-tag">خلاصهٔ Mock</span>
+              <h2 id="provider-summary-title">{t("ارائه‌دهندگان")}</h2>
+              <span className="sample-tag">{t("خلاصهٔ Mock")}</span>
             </div>
             {checking || !ready ? (
               <div className="gateway-section-state" role="status">
-                در حال آماده‌سازی فهرست نمونه…
+                {t("در حال آماده‌سازی فهرست نمونه…")}
               </div>
             ) : overview?.providers.length ? (
               <div className="provider-summaries">
@@ -160,10 +167,10 @@ export function GatewayOverviewPage() {
                           <CircleAlert size={13} aria-hidden="true" />
                         )}
                         {provider.status === "ready"
-                          ? "آماده"
+                          ? t("آماده")
                           : provider.status === "degraded"
-                            ? "افت عملکرد"
-                            : "خارج از دسترس"}
+                            ? t("افت عملکرد")
+                            : t("خارج از دسترس")}
                       </span>
                       <ChevronDown
                         size={15}
@@ -173,7 +180,7 @@ export function GatewayOverviewPage() {
                     </summary>
                     <div className="provider-summary-details">
                       <p>{provider.description}</p>
-                      <p className="field-hint">مدل‌های نمونه:</p>
+                      <p className="field-hint">{t("مدل‌های نمونه:")}</p>
                       <div className="provider-model-tags">
                         {provider.modelNames.map((name) => (
                           <span key={name} dir="ltr">
@@ -190,13 +197,15 @@ export function GatewayOverviewPage() {
                 <Plug size={26} aria-hidden="true" />
                 <h3>
                   {overview
-                    ? "ارائه‌دهنده‌ای در این نمونه نیست"
-                    : "فهرست هنوز دریافت نشده"}
+                    ? t("ارائه‌دهنده‌ای در این نمونه نیست")
+                    : t("فهرست هنوز دریافت نشده")}
                 </h3>
                 <p>
                   {overview
-                    ? "سناریوی بدون داده انتخاب شده است."
-                    : "پس از آزمایش موفق، داده‌های نمونه اینجا نمایش داده می‌شوند."}
+                    ? t("سناریوی بدون داده انتخاب شده است.")
+                    : t(
+                        "پس از آزمایش موفق، داده‌های نمونه اینجا نمایش داده می‌شوند.",
+                      )}
                 </p>
               </div>
             )}
@@ -206,12 +215,12 @@ export function GatewayOverviewPage() {
             aria-labelledby="gateway-activity-title"
           >
             <div className="gateway-section-heading">
-              <h2 id="gateway-activity-title">فعالیت و هشدارها</h2>
+              <h2 id="gateway-activity-title">{t("فعالیت و هشدارها")}</h2>
               <span className="sample-tag">Mock</span>
             </div>
             {checking || !ready ? (
               <div className="gateway-section-state" role="status">
-                در حال آماده‌سازی رویدادهای نمونه…
+                {t("در حال آماده‌سازی رویدادهای نمونه…")}
               </div>
             ) : overview?.activity.length ? (
               <div className="gateway-activity-list">
@@ -231,7 +240,7 @@ export function GatewayOverviewPage() {
                       <h3>{event.title}</h3>
                       <p>{event.description}</p>
                       <time dateTime={event.timestamp}>
-                        {formatActivity(event.timestamp)}
+                        {formatActivity(event.timestamp, locale)}
                       </time>
                     </div>
                   </article>
@@ -240,15 +249,16 @@ export function GatewayOverviewPage() {
             ) : (
               <div className="gateway-section-state">
                 <Database size={26} aria-hidden="true" />
-                <h3>رویدادی برای نمایش نیست</h3>
-                <p>فعالیت واقعی از درگاه دریافت نشده است.</p>
+                <h3>{t("رویدادی برای نمایش نیست")}</h3>
+                <p>{t("فعالیت واقعی از درگاه دریافت نشده است.")}</p>
               </div>
             )}
           </section>
         </div>
         <p className="collection-footnote">
-          نسخه، latency و نرخ خطای واقعی در دسترس نیستند. گزارش درخواست‌ها و
-          تحلیل مصرف فقط دادهٔ نمونهٔ مستقل از این اتصال را نمایش می‌دهند.
+          {t(
+            "نسخه، latency و نرخ خطای واقعی در دسترس نیستند. گزارش درخواست‌ها و تحلیل مصرف فقط دادهٔ نمونهٔ مستقل از این اتصال را نمایش می‌دهند.",
+          )}
         </p>
       </div>
     </div>

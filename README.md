@@ -6,12 +6,14 @@ A personal OmniRoute workspace built with Next.js App Router, TypeScript, Tailwi
 
 ```sh
 npm ci
-OMNIDESK_CHAT_MODE=mock npm run dev
+npm run dev
 ```
 
-This starts the sample workspace at http://localhost:3000. `/` redirects to `/chat`.
+Open `/settings/connection`, enter the OmniRoute address and API key, test and save. No env file is required. Saved connection settings apply immediately and remain private on the server. Existing env credentials can bootstrap the form and are superseded after saving. The current local preview is http://127.0.0.1:3011/chat.
 
-**Real chat is now implemented.** The configured local workspace uses http://127.0.0.1:3011/chat; run `npm run dev -- --hostname 127.0.0.1 --port 3011` for that origin. See [the live chat guide](docs/live-chat.md) for server-only configuration, streaming/cancellation, separate storage, validation and limits. An existing `.env.local` selects real mode; `.env.example` defaults to Mock. Do not overwrite your local credential file.
+Persian RTL and English LTR are available under **Settings → General → Interface language**. Save preferences to apply the choice. Live models, combos and providers use the original polished catalog cards, with details, favorites and comparison.
+
+See [connection and language settings](docs/settings-and-language.md), [live chat](docs/live-chat.md), [live management](docs/live-management.md) and [the management plan](docs/management-plan.md).
 
 ## Validation
 
@@ -21,6 +23,8 @@ npm run typecheck
 npm run build
 npm run check:adapters
 npm run check:gateway
+npm run check:management
+npm run check:settings
 ```
 
 For the reproducible browser/accessibility suite, install Chromium once, build, then run:
@@ -30,13 +34,17 @@ npx playwright install chromium
 npm run build
 npm run test:ui
 npm run test:gateway
+npm run test:management
+npm run test:settings
 ```
 
 The Mock suite starts/stops its production server on `127.0.0.1:3010`. The real-transport suite uses app port 3012 and a synthetic gateway on 20129. Both use isolated browser storage and need no real OmniRoute key. See the [QA report](docs/qa-report.md) and [live chat validation](docs/live-chat.md). Generated Mock HTML results can be opened with `npx playwright show-report`.
 
-## Current scope: real text chat plus the completed Mock prototype
+## Current scope: real chat and management plus the preserved Mock prototype
 
-- Persian RTL content with the desktop sidebar on the left.
+Live behavior and supported write limits are described in [live management](docs/live-management.md). The sample features below remain available in Mock mode; real mode uses separate authorized adapters and never falls back to samples.
+
+- Persian RTL and English LTR interfaces with the desktop sidebar on the left.
 - Dark theme tokens, typography, application layout, and an interactive mock chat.
 - Desktop sidebar collapse, collapsed navigation tooltips, and mobile drawer.
 - Native modal dialogs with Escape dismissal, focus containment and restoration.
@@ -131,13 +139,7 @@ Route previews are isolated educational examples from `lib/adapters/mock/combo-p
 
 ## Mock Gateway and connection settings
 
-The Gateway adapter never uses `fetch`, WebSocket, or any real endpoint. The successful, failed, unknown and empty scenarios exist solely to test UI behavior. Successful counts and provider names come from mock fixtures shared with the chat target catalog. Installed version, real request counts, latency and error rate stay unavailable. Combo routing and provider management do not execute.
-
-Only the display name and validated base URL are saved under `omnidesk.gateway-settings.v1`. URLs must use HTTP(S) and cannot contain credentials, query parameters or fragments. The example URL is not an asserted OmniRoute default. The API-key field is a disabled, masked `demo-placeholder`; users cannot enter real credentials. No key, authentication flag, last-check result or simulated connected status is persisted.
-
-Connection tests use the **saved** configuration. Unsaved edits disable testing. Saving clears previous simulated results; cancel aborts a pending test and discards stale completion. Reload retains the name/URL but resets status to unchecked. Read failures preserve old storage and use session-only settings; write failures are visible and can be retried by saving again. Gateway settings have a separate storage key so the Plan 3 conversation schema is unchanged.
-
-`lib/types/gateway.ts` defines internal UI types. The versioned evidence is in `lib/integration/omniroute-evidence.ts`; it is a point-in-time review, not automatic runtime discovery. Real mode is deliberately unavailable in `createWorkspaceAdapters` until a server transport, credential configuration and feature-specific mappings are implemented. Keep future credentials server-only, never in `NEXT_PUBLIC_*` variables.
+The sample Gateway overview still uses explicit Mock fixtures and never calls upstream. The Connection route is now the real server settings form in both modes; see [connection and language settings](docs/settings-and-language.md). The earlier disabled sample-key form and browser-only destination store are historical prototype components and are no longer routed.
 
 ## Structure
 
@@ -156,7 +158,7 @@ app/                     Root layout, styles, metadata, routes
     settings/            Workspace name and new-conversation defaults
       appearance/        Text size, reduced motion, supported theme
       capabilities/      UI visibility and read-only mock capabilities
-      connection/        Independent Mock connection settings form
+      connection/        Server-side connection settings form
 components/layout/       Application shell and navigation
 components/ui/           Shared modal, copy button, and status badge
 features/chat/           Chat state, composer, picker, messages, details, styles
@@ -253,4 +255,4 @@ docs/qa-report.md        Plan 10 results, fixes, performance notes and remaining
 - Run `npm run check:adapters` and `npm run check:gateway`; verify UI calls only application ports, full management activation stays gated, and Mock/real cancellation and error boundaries remain intact.
 - Check the versioned integration evidence against the installed/served OpenAPI before future wiring; distinguish liveness/model-list success from management permission and inference readiness.
 
-Plans 0–10 cover the completed Mock prototype, integration readiness review and final QA. The subsequent [real text chat integration](docs/live-chat.md) is now available through explicit server configuration. Management, analytics and logs remain Mock; testing does not grant gateway permissions.
+Plans 0–10 cover the completed Mock prototype, integration readiness review and final QA. The subsequent [real text chat integration](docs/live-chat.md) is now available through explicit server configuration. Real management, analytics and logs are now enabled through the separate management mode; testing does not grant gateway permissions.

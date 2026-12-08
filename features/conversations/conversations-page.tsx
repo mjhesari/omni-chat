@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,8 @@ import {
 } from "./conversation-dialog";
 
 export function ConversationsPage() {
+  const { locale, t } = useI18n();
+
   const {
     conversations,
     selectConversation,
@@ -74,9 +77,9 @@ export function ConversationsPage() {
               WORKSPACE / CONVERSATIONS
             </p>
             <h1 id="collection-title" tabIndex={-1}>
-              گفتگوهای شما
+              {t("گفتگوهای شما")}
             </h1>
-            <p>ایده‌ها را از همان‌جا که رها کردید، ادامه دهید.</p>
+            <p>{t("ایده‌ها را از همان‌جا که رها کردید، ادامه دهید.")}</p>
           </div>
           <button
             type="button"
@@ -87,21 +90,22 @@ export function ConversationsPage() {
             }}
           >
             <Plus size={17} aria-hidden="true" />
-            گفتگوی جدید
+            {t("گفتگوی جدید")}
           </button>
         </div>
         <div className="collection-summary">
           <History size={17} aria-hidden="true" />
           <span>
-            {counts.active.toLocaleString("fa-IR")} گفتگو در فضای کاری
+            {counts.active.toLocaleString(locale)}
+            {" "}{t("گفتگو در فضای کاری")}
           </span>
-          <span className="collection-local-tag">فقط در این مرورگر</span>
+          <span className="collection-local-tag">{t("فقط در این مرورگر")}</span>
         </div>
         <div className="collection-controls">
           <div
             className="collection-tabs"
             role="group"
-            aria-label="فیلتر گفتگوها"
+            aria-label={t("فیلتر گفتگوها")}
           >
             {(
               [
@@ -116,8 +120,8 @@ export function ConversationsPage() {
                 aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
               >
-                {label}
-                <span>{counts[key].toLocaleString("fa-IR")}</span>
+                {t(label)}
+                {" "}<span>{counts[key].toLocaleString(locale)}</span>
               </button>
             ))}
           </div>
@@ -125,37 +129,39 @@ export function ConversationsPage() {
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
-              aria-label="جستجوی گفتگوها"
+              aria-label={t("جستجوی گفتگوها")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="جستجو در نام و متن گفتگو…"
+              placeholder={t("جستجو در نام و متن گفتگو…")}
             />
           </label>
         </div>
         {!storageReady ? (
           <div className="collection-loading" role="status">
-            در حال خواندن گفتگوهای این مرورگر…
+            {t("در حال خواندن گفتگوهای این مرورگر…")}
           </div>
         ) : filtered.length === 0 ? (
           <div className="collection-empty">
             <MessageSquare size={30} aria-hidden="true" />
             <h2>
               {query
-                ? "گفتگویی پیدا نشد"
+                ? t("گفتگویی پیدا نشد")
                 : filter === "archived"
-                  ? "بایگانی شما خالی است"
+                  ? t("بایگانی شما خالی است")
                   : filter === "pinned"
-                    ? "هنوز گفتگویی سنجاق نشده"
-                    : "جای اولین گفتگوی شما"}
+                    ? t("هنوز گفتگویی سنجاق نشده")
+                    : t("جای اولین گفتگوی شما")}
             </h2>
             <p>
               {query
-                ? "عبارت دیگری را امتحان کنید یا جستجو را پاک کنید."
+                ? t("عبارت دیگری را امتحان کنید یا جستجو را پاک کنید.")
                 : filter === "archived"
-                  ? "گفتگوهای بایگانی‌شده را اینجا پیدا می‌کنید."
+                  ? t("گفتگوهای بایگانی‌شده را اینجا پیدا می‌کنید.")
                   : filter === "pinned"
-                    ? "با دکمهٔ سنجاق کنار هر گفتگو، دسترسی به آن را آسان‌تر کنید."
-                    : "یک گفتگو شروع کنید تا اینجا به آن برگردید."}
+                    ? t(
+                        "با دکمهٔ سنجاق کنار هر گفتگو، دسترسی به آن را آسان‌تر کنید.",
+                      )
+                    : t("یک گفتگو شروع کنید تا اینجا به آن برگردید.")}
             </p>
             {query && (
               <button
@@ -163,12 +169,12 @@ export function ConversationsPage() {
                 className="secondary-button"
                 onClick={() => setQuery("")}
               >
-                پاک کردن جستجو
+                {t("پاک کردن جستجو")}
               </button>
             )}
           </div>
         ) : (
-          <div className="conversation-rows" aria-label="فهرست گفتگوها">
+          <div className="conversation-rows" aria-label={t("فهرست گفتگوها")}>
             {filtered.map((conversation) => {
               const preview =
                 conversation.messages.find((message) => message.role === "user")
@@ -206,7 +212,9 @@ export function ConversationsPage() {
                             selectConversation(conversation.id);
                             router.push("/chat");
                           }}
-                          aria-label={`باز کردن گفتگوی ${conversation.title}`}
+                          aria-label={t("باز کردن گفتگوی {0}", {
+                            "0": conversation.title,
+                          })}
                         >
                           {conversation.title}
                         </button>
@@ -215,20 +223,20 @@ export function ConversationsPage() {
                     <p dir="auto">{preview}</p>
                     <div className="conversation-metadata">
                       <time dateTime={conversation.updatedAt}>
-                        {formatActivity(conversation.updatedAt)}
+                        {formatActivity(conversation.updatedAt, locale)}
                       </time>
                       <span>
-                        {conversation.messages.length.toLocaleString("fa-IR")}{" "}
-                        پیام
+                        {conversation.messages.length.toLocaleString(locale)}{" "}
+                        {t("پیام")}
                       </span>
                       <span dir="ltr">
                         {target?.name ?? conversation.targetId}
                       </span>
                       {conversation.sample && (
-                        <span className="sample-tag">نمونه</span>
+                        <span className="sample-tag">{t("نمونه")}</span>
                       )}
                       {conversation.messages.length === 0 && (
-                        <span>پیش‌نویس</span>
+                        <span>{t("پیش‌نویس")}</span>
                       )}
                     </div>
                   </div>
@@ -237,8 +245,10 @@ export function ConversationsPage() {
                       <button
                         type="button"
                         className="icon-button"
-                        aria-label={`بازگردانی ${conversation.title}`}
-                        title="بازگردانی گفتگو"
+                        aria-label={t("بازگردانی {0}", {
+                          "0": conversation.title,
+                        })}
+                        title={t("بازگردانی گفتگو")}
                         onClick={() => restoreConversation(conversation.id)}
                       >
                         <ArchiveRestore size={17} aria-hidden="true" />
@@ -248,10 +258,17 @@ export function ConversationsPage() {
                         <button
                           type="button"
                           className={`icon-button ${conversation.pinned ? "is-pinned" : ""}`}
-                          aria-label={`${conversation.pinned ? "برداشتن سنجاق" : "سنجاق کردن"} ${conversation.title}`}
+                          aria-label={t("{0} {1}", {
+                            "0": conversation.pinned
+                              ? t("برداشتن سنجاق")
+                              : t("سنجاق کردن"),
+                            "1": conversation.title,
+                          })}
                           aria-pressed={conversation.pinned}
                           title={
-                            conversation.pinned ? "برداشتن سنجاق" : "سنجاق کردن"
+                            conversation.pinned
+                              ? t("برداشتن سنجاق")
+                              : t("سنجاق کردن")
                           }
                           onClick={() => togglePin(conversation.id)}
                         >
@@ -260,8 +277,10 @@ export function ConversationsPage() {
                         <button
                           type="button"
                           className="icon-button"
-                          aria-label={`بایگانی ${conversation.title}`}
-                          title="بایگانی گفتگو"
+                          aria-label={t("بایگانی {0}", {
+                            "0": conversation.title,
+                          })}
+                          title={t("بایگانی گفتگو")}
                           onClick={() =>
                             setAction({ kind: "archive", conversation })
                           }
@@ -273,8 +292,10 @@ export function ConversationsPage() {
                     <button
                       type="button"
                       className="icon-button"
-                      aria-label={`تغییر نام ${conversation.title}`}
-                      title="تغییر نام گفتگو"
+                      aria-label={t("تغییر نام {0}", {
+                        "0": conversation.title,
+                      })}
+                      title={t("تغییر نام گفتگو")}
                       onClick={() =>
                         setAction({ kind: "rename", conversation })
                       }
@@ -284,8 +305,8 @@ export function ConversationsPage() {
                     <button
                       type="button"
                       className="icon-button destructive-control"
-                      aria-label={`حذف ${conversation.title}`}
-                      title="حذف گفتگو"
+                      aria-label={t("حذف {0}", { "0": conversation.title })}
+                      title={t("حذف گفتگو")}
                       onClick={() =>
                         setAction({ kind: "delete", conversation })
                       }
@@ -299,8 +320,9 @@ export function ConversationsPage() {
           </div>
         )}
         <p className="collection-footnote">
-          گفتگوها محلی‌اند و پاسخ‌ها همچنان Mock هستند؛ همگام‌سازی با حساب یا
-          درگاه انجام نمی‌شود.
+          {t(
+            "گفتگوها محلی‌اند و پاسخ‌ها همچنان Mock هستند؛ همگام‌سازی با حساب یا درگاه انجام نمی‌شود.",
+          )}
         </p>
       </div>
       {action && (

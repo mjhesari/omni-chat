@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { Database, RefreshCw, Search } from "lucide-react";
 import { missingGroup, requestStatusLabels } from "@/lib/observability-utils";
@@ -17,21 +18,23 @@ export function ObservabilityControls({
   loading: boolean;
   onReload: (scenario: ObservabilityScenario) => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="catalog-demo-controls">
       <label>
-        حالت گزارش
+        {t("حالت گزارش")}
         <select
-          aria-label="حالت نمایشی پایش"
+          aria-label={t("حالت نمایشی پایش")}
           value={scenario}
           onChange={(event) =>
             onReload(event.target.value as ObservabilityScenario)
           }
         >
-          <option value="normal">دادهٔ نمونه</option>
-          <option value="empty">بدون داده</option>
-          <option value="unavailable">در دسترس نیست</option>
-          <option value="error">خطای نمونه</option>
+          <option value="normal">{t("دادهٔ نمونه")}</option>
+          <option value="empty">{t("بدون داده")}</option>
+          <option value="unavailable">{t("در دسترس نیست")}</option>
+          <option value="error">{t("خطای نمونه")}</option>
         </select>
       </label>
       <button
@@ -41,7 +44,7 @@ export function ObservabilityControls({
         onClick={() => onReload("normal")}
       >
         <RefreshCw size={15} aria-hidden="true" />
-        تازه‌سازی Mock
+        {t("تازه‌سازی Mock")}
       </button>
     </div>
   );
@@ -60,6 +63,8 @@ export function RequestFilterBar({
   onChange: (filters: RequestFilters) => void;
   onReset: () => void;
 }) {
+  const { t } = useI18n();
+
   const targets = [
     ...new Map(
       snapshot.records.flatMap((record) =>
@@ -81,80 +86,81 @@ export function RequestFilterBar({
     onChange({ ...filters, [key]: value });
   }
   return (
-    <section className="observation-filters" aria-label="فیلترهای پایش">
+    <section className="observation-filters" aria-label={t("فیلترهای پایش")}>
       <div className="observation-filter-row">
         <label className="catalog-select-label">
-          بازهٔ زمانی
+          {t("بازهٔ زمانی")}
           <select
-            aria-label="بازهٔ زمانی"
+            aria-label={t("بازهٔ زمانی")}
             value={filters.range}
             onChange={(event) =>
               update("range", event.target.value as RequestFilters["range"])
             }
           >
-            <option value="24h">۲۴ ساعت</option>
-            <option value="7d">۷ روز</option>
-            <option value="30d">۳۰ روز</option>
-            <option value="custom">بازهٔ دلخواه</option>
+            <option value="24h">{t("۲۴ ساعت")}</option>
+            <option value="7d">{t("۷ روز")}</option>
+            <option value="30d">{t("۳۰ روز")}</option>
+            <option value="custom">{t("بازهٔ دلخواه")}</option>
           </select>
         </label>
         <label className="catalog-select-label">
-          وضعیت درخواست
+          {t("وضعیت درخواست")}
           <select
-            aria-label="فیلتر وضعیت درخواست"
+            aria-label={t("فیلتر وضعیت درخواست")}
             value={filters.status}
             onChange={(event) =>
               update("status", event.target.value as RequestFilters["status"])
             }
           >
-            <option value="all">همهٔ وضعیت‌ها</option>
+            <option value="all">{t("همهٔ وضعیت‌ها")}</option>
             {Object.entries(requestStatusLabels).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </label>
         <label className="catalog-select-label">
-          مدل / کامبو
+          {t("مدل / کامبو")}
           <select
-            aria-label="فیلتر هدف درخواست"
+            aria-label={t("فیلتر هدف درخواست")}
             value={filters.target}
             onChange={(event) => update("target", event.target.value)}
           >
-            <option value="all">همهٔ هدف‌ها</option>
+            <option value="all">{t("همهٔ هدف‌ها")}</option>
             {targets.map((target) => (
               <option key={target.id} value={target.id}>
-                {target.name} · {target.kind === "combo" ? "کامبو" : "مدل"}
+                {target.name} ·{" "}
+                {target.kind === "combo" ? t("کامبو") : t("مدل")}
               </option>
             ))}
-            <option value={missingGroup}>هدف ثبت نشده</option>
+            <option value={missingGroup}>{t("هدف ثبت نشده")}</option>
           </select>
         </label>
         <label className="catalog-select-label">
-          ارائه‌دهندهٔ ثبت‌شده
+          {t("ارائه‌دهندهٔ ثبت‌شده")}
           <select
-            aria-label="فیلتر ارائه‌دهندهٔ درخواست"
+            aria-label={t("فیلتر ارائه‌دهندهٔ درخواست")}
             value={filters.provider}
             onChange={(event) => update("provider", event.target.value)}
           >
-            <option value="all">همهٔ ارائه‌دهندگان</option>
+            <option value="all">{t("همهٔ ارائه‌دهندگان")}</option>
             {providers.map((provider) => (
               <option key={provider.id} value={provider.id}>
                 {provider.name}
               </option>
             ))}
-            <option value={missingGroup}>ارائه‌دهنده ثبت نشده</option>
+            <option value={missingGroup}>{t("ارائه‌دهنده ثبت نشده")}</option>
           </select>
         </label>
       </div>
       {filters.range === "custom" && (
         <div className="observation-dates">
           <label>
-            از تاریخ (میلادی، UTC)
+            {t("از تاریخ (میلادی، UTC)")}
             <input
               type="date"
-              aria-label="تاریخ شروع"
+              aria-label={t("تاریخ شروع")}
               aria-invalid={!!error}
               aria-describedby={
                 error ? "request-date-error" : "request-date-hint"
@@ -166,10 +172,10 @@ export function RequestFilterBar({
             />
           </label>
           <label>
-            تا تاریخ (شامل روز پایان، UTC)
+            {t("تا تاریخ (شامل روز پایان، UTC)")}
             <input
               type="date"
-              aria-label="تاریخ پایان"
+              aria-label={t("تاریخ پایان")}
               aria-invalid={!!error}
               aria-describedby={
                 error ? "request-date-error" : "request-date-hint"
@@ -181,7 +187,7 @@ export function RequestFilterBar({
             />
           </label>
           <p id="request-date-hint">
-            روزهای مرزی به زمان شروع پوشش و مرجع نمونه محدود می‌شوند.
+            {t("روزهای مرزی به زمان شروع پوشش و مرجع نمونه محدود می‌شوند.")}
           </p>
         </div>
       )}
@@ -190,19 +196,19 @@ export function RequestFilterBar({
           <Search size={17} aria-hidden="true" />
           <input
             type="search"
-            aria-label="جستجوی شناسهٔ درخواست"
-            placeholder="جستجوی شناسهٔ درخواست…"
+            aria-label={t("جستجوی شناسهٔ درخواست")}
+            placeholder={t("جستجوی شناسهٔ درخواست…")}
             value={filters.requestId}
             onChange={(event) => update("requestId", event.target.value)}
           />
         </label>
         <button type="button" className="secondary-button" onClick={onReset}>
-          پاک کردن فیلترها
+          {t("پاک کردن فیلترها")}
         </button>
       </div>
       {error && (
         <p className="inline-error" id="request-date-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
     </section>
@@ -218,6 +224,8 @@ export function ObservabilityState({
   error?: string;
   onRetry?: () => void;
 }) {
+  const { t } = useI18n();
+
   const titles = {
     loading: "در حال خواندن گزارش نمونه…",
     error: "گزارش آماده نشد",
@@ -245,10 +253,10 @@ export function ObservabilityState({
       {onRetry && (
         <button type="button" className="secondary-button" onClick={onRetry}>
           {state === "filtered"
-            ? "پاک کردن فیلترها"
+            ? t("پاک کردن فیلترها")
             : state === "error"
-              ? "تلاش دوباره با دادهٔ نمونه"
-              : "بارگذاری دادهٔ نمونه"}
+              ? t("تلاش دوباره با دادهٔ نمونه")
+              : t("بارگذاری دادهٔ نمونه")}
         </button>
       )}
     </div>

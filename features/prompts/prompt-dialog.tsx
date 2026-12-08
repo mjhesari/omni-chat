@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Trash2, X } from "lucide-react";
@@ -17,6 +18,8 @@ export function PromptDialog({
   action: PromptAction;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
+
   const { savePrompt, deletePrompt } = useChat();
   const original = action.kind === "create" ? null : action.prompt;
   const [draft, setDraft] = useState({
@@ -81,7 +84,7 @@ export function PromptDialog({
         <button
           type="button"
           className="icon-button"
-          aria-label="بستن پنجرهٔ پرامپت"
+          aria-label={t("بستن پنجرهٔ پرامپت")}
           onClick={() => dialog.current?.close()}
         >
           <X size={19} aria-hidden="true" />
@@ -89,10 +92,10 @@ export function PromptDialog({
       </div>
       <h2 id="prompt-dialog-title">
         {deleting
-          ? "حذف پرامپت؟"
+          ? t("حذف پرامپت؟")
           : action.kind === "edit"
-            ? "ویرایش پرامپت"
-            : "پرامپت جدید"}
+            ? t("ویرایش پرامپت")
+            : t("پرامپت جدید")}
       </h2>
       <form noValidate onSubmit={submit}>
         {deleting ? (
@@ -101,14 +104,15 @@ export function PromptDialog({
               {original?.title}
             </p>
             <p className="dialog-explanation">
-              این پرامپت از کتابخانهٔ همین مرورگر حذف می‌شود. گفتگوهایی که با آن
-              شروع کرده‌اید باقی می‌مانند.
+              {t(
+                "این پرامپت از کتابخانهٔ همین مرورگر حذف می‌شود. گفتگوهایی که با آن شروع کرده‌اید باقی می‌مانند.",
+              )}
             </p>
           </>
         ) : (
           <div className="prompt-form-fields">
             <label className="management-field">
-              عنوان
+              {t("عنوان")}
               <input
                 ref={titleInput}
                 value={draft.title}
@@ -116,24 +120,25 @@ export function PromptDialog({
                   setDraft({ ...draft, title: event.target.value })
                 }
                 maxLength={80}
-                placeholder="مثلاً: بازبینی یک متن"
+                placeholder={t("مثلاً: بازبینی یک متن")}
               />
             </label>
             <label className="management-field">
-              توضیح کوتاه <span className="optional-label">اختیاری</span>
+              {t("توضیح کوتاه")}
+              {" "}<span className="optional-label">{t("اختیاری")}</span>
               <input
                 value={draft.description}
                 onChange={(event) =>
                   setDraft({ ...draft, description: event.target.value })
                 }
                 maxLength={200}
-                placeholder="این پرامپت برای چه کاری است؟"
+                placeholder={t("این پرامپت برای چه کاری است؟")}
               />
             </label>
             <label className="management-field">
-              دسته‌بندی
+              {t("دسته‌بندی")}
               <select
-                aria-label="دسته‌بندی"
+                aria-label={t("دسته‌بندی")}
                 value={draft.category}
                 onChange={(event) =>
                   setDraft({
@@ -144,13 +149,13 @@ export function PromptDialog({
               >
                 {Object.entries(promptCategories).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="management-field">
-              متن پرامپت
+              {t("متن پرامپت")}
               <textarea
                 rows={7}
                 value={draft.content}
@@ -158,19 +163,22 @@ export function PromptDialog({
                   setDraft({ ...draft, content: event.target.value })
                 }
                 maxLength={12000}
-                placeholder="دستور یا پرسش قابل استفادهٔ دوباره را اینجا بنویسید…"
+                placeholder={t(
+                  "دستور یا پرسش قابل استفادهٔ دوباره را اینجا بنویسید…",
+                )}
                 dir="auto"
               />
             </label>
             <p className="field-hint">
-              هنگام استفاده، متن در یک گفتگوی جدید قرار می‌گیرد و خودکار ارسال
-              نمی‌شود.
+              {t(
+                "هنگام استفاده، متن در یک گفتگوی جدید قرار می‌گیرد و خودکار ارسال نمی‌شود.",
+              )}
             </p>
           </div>
         )}
         {error && (
           <p className="inline-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="dialog-actions">
@@ -179,13 +187,13 @@ export function PromptDialog({
             className="secondary-button"
             onClick={() => dialog.current?.close()}
           >
-            انصراف
+            {t("انصراف")}
           </button>
           <button
             type="submit"
             className={deleting ? "danger-button" : "primary-button"}
           >
-            {deleting ? "تأیید حذف پرامپت" : "ذخیرهٔ پرامپت"}
+            {deleting ? t("تأیید حذف پرامپت") : t("ذخیرهٔ پرامپت")}
           </button>
         </div>
       </form>

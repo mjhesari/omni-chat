@@ -1,5 +1,10 @@
 # Real OmniRoute text chat
 
+**Connection and language update:** configure the gateway directly at Settings → Connection; saved app settings override environment bootstrap values. Persian and English are supported. See [the current settings guide](settings-and-language.md), which supersedes environment-only configuration instructions below.
+
+
+**Subsequent update:** real management, analytics, logs and narrow mutations now use `OMNIDESK_MANAGEMENT_MODE=gateway`; see [live management](live-management.md). Inactive-management statements below describe the earlier chat-only stage.
+
 Implemented and checked on 2026-12-08 against the installed/running OmniRoute **3.8.53**. This extends the completed Mock prototype. The [Plan 9 report](omniroute-integration.md) and [Plan 10 QA report](qa-report.md) remain historical records of their original scopes.
 
 ## Enabled scope

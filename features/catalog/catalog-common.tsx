@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import {
   CircleAlert,
@@ -15,6 +16,8 @@ export function CatalogStatus({
 }: {
   status: "available" | "ready" | "degraded" | "unavailable" | "unknown";
 }) {
+  const { t } = useI18n();
+
   const label =
     status === "available"
       ? "در دسترس"
@@ -36,7 +39,7 @@ export function CatalogStatus({
   return (
     <span className={`catalog-status catalog-status-${status}`}>
       <Icon size={14} aria-hidden="true" />
-      {label}
+      {t(label)}
     </span>
   );
 }
@@ -50,18 +53,20 @@ export function CatalogControls({
   loading: boolean;
   onReload: (scenario: CatalogScenario) => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="catalog-demo-controls">
       <label>
-        حالت فهرست{" "}
+        {t("حالت فهرست")}{" "}
         <select
-          aria-label="حالت نمایشی فهرست"
+          aria-label={t("حالت نمایشی فهرست")}
           value={scenario}
           onChange={(event) => onReload(event.target.value as CatalogScenario)}
         >
-          <option value="normal">دادهٔ نمونه</option>
-          <option value="empty">بدون داده</option>
-          <option value="error">خطای نمونه</option>
+          <option value="normal">{t("دادهٔ نمونه")}</option>
+          <option value="empty">{t("بدون داده")}</option>
+          <option value="error">{t("خطای نمونه")}</option>
         </select>
       </label>
       <button
@@ -71,7 +76,7 @@ export function CatalogControls({
         onClick={() => onReload("normal")}
       >
         <RefreshCw size={15} aria-hidden="true" />
-        تازه‌سازی Mock
+        {t("تازه‌سازی Mock")}
       </button>
     </div>
   );
@@ -88,6 +93,8 @@ export function CatalogState({
   emptyTitle?: string;
   onRetry?: () => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <div
       className={`collection-empty catalog-state ${status === "loading" ? "catalog-loading" : ""}`}
@@ -102,23 +109,25 @@ export function CatalogState({
       <Database size={28} aria-hidden="true" />
       <h2>
         {status === "loading"
-          ? "در حال خواندن فهرست نمونه…"
+          ? t("در حال خواندن فهرست نمونه…")
           : status === "error"
-            ? "فهرست آماده نشد"
-            : (emptyTitle ?? "موردی برای نمایش نیست")}
+            ? t("فهرست آماده نشد")
+            : (emptyTitle ?? t("موردی برای نمایش نیست"))}
       </h2>
       <p>
         {status === "loading"
-          ? "اطلاعات فقط از Mock adapter آماده می‌شوند."
+          ? t("اطلاعات فقط از Mock adapter آماده می‌شوند.")
           : status === "error"
-            ? error
-            : "جستجو یا فیلترها را تغییر دهید؛ برای فهرست خالی می‌توانید دادهٔ نمونه را بارگذاری کنید."}
+            ? t(error)
+            : t(
+                "جستجو یا فیلترها را تغییر دهید؛ برای فهرست خالی می‌توانید دادهٔ نمونه را بارگذاری کنید.",
+              )}
       </p>
       {onRetry && status !== "loading" && (
         <button type="button" className="secondary-button" onClick={onRetry}>
           {status === "error"
-            ? "تلاش دوباره"
-            : "پاک کردن فیلترها و بارگذاری نمونه"}
+            ? t("تلاش دوباره")
+            : t("پاک کردن فیلترها و بارگذاری نمونه")}
         </button>
       )}
     </div>

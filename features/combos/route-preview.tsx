@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState } from "react";
 import { CircleCheck, CircleHelp, CircleX, Play, Square } from "lucide-react";
@@ -17,6 +18,8 @@ export function RoutePreview({
   combo: ComboRecord;
   models: CatalogModel[];
 }) {
+  const { locale, t } = useI18n();
+
   const [scenario, setScenario] = useState<ComboPreviewScenario>("primary");
   const [steps, setSteps] = useState<ComboPreviewStep[]>([]);
   const [loading, setLoading] = useState(false);
@@ -83,20 +86,21 @@ export function RoutePreview({
       aria-labelledby="combo-preview-title"
     >
       <div className="combo-preview-heading">
-        <h3 id="combo-preview-title">پیش‌نمایش مسیر · Mock</h3>
-        <span className="sample-tag">نمونهٔ آموزشی</span>
+        <h3 id="combo-preview-title">{t("پیش‌نمایش مسیر · Mock")}</h3>
+        <span className="sample-tag">{t("نمونهٔ آموزشی")}</span>
       </div>
       <p className="field-hint">
-        این نمایش از پیش تعریف شده است؛ route trace یک درخواست واقعی نیست و در
-        Gateway یا چت اجرا نمی‌شود.
+        {t(
+          "این نمایش از پیش تعریف شده است؛ route trace یک درخواست واقعی نیست و در Gateway یا چت اجرا نمی‌شود.",
+        )}
       </p>
       {supported ? (
         <>
           <div className="combo-preview-controls">
             <label>
-              سناریوی نمونه
+              {t("سناریوی نمونه")}
               <select
-                aria-label="سناریوی مسیر نمونه"
+                aria-label={t("سناریوی مسیر نمونه")}
                 value={scenario}
                 disabled={loading}
                 onChange={(event) => {
@@ -104,11 +108,11 @@ export function RoutePreview({
                   setSteps([]);
                 }}
               >
-                <option value="primary">موفقیت عضو اول در مثال</option>
+                <option value="primary">{t("موفقیت عضو اول در مثال")}</option>
                 {combo.strategy === "fallback" &&
                   (combo.modelRefs?.length ?? 0) > 1 && (
                     <option value="fallback">
-                      شکست عضو اول و fallback نمونه
+                      {t("شکست عضو اول و fallback نمونه")}
                     </option>
                   )}
               </select>
@@ -120,7 +124,7 @@ export function RoutePreview({
                 onClick={cancel}
               >
                 <Square size={14} aria-hidden="true" />
-                لغو پیش‌نمایش
+                {t("لغو پیش‌نمایش")}
               </button>
             ) : (
               <button
@@ -129,19 +133,19 @@ export function RoutePreview({
                 onClick={() => void run()}
               >
                 <Play size={14} aria-hidden="true" />
-                اجرای نمونهٔ مسیر
+                {t("اجرای نمونهٔ مسیر")}
               </button>
             )}
           </div>
           {loading && (
             <p className="combo-preview-progress" role="status">
-              در حال آماده‌سازی مثال؛ بدون ارسال درخواست…
+              {t("در حال آماده‌سازی مثال؛ بدون ارسال درخواست…")}
             </p>
           )}
           {steps.length > 0 && (
             <ol
               className="combo-preview-steps"
-              aria-label="قدم‌های فرضی مسیر؛ Mock"
+              aria-label={t("قدم‌های فرضی مسیر؛ Mock")}
             >
               {steps.map((step, index) => {
                 const model = models.find((item) => item.id === step.modelId);
@@ -157,7 +161,7 @@ export function RoutePreview({
                     key={step.modelId}
                   >
                     <span className="preview-step-number">
-                      {(index + 1).toLocaleString("fa-IR")}
+                      {(index + 1).toLocaleString(locale)}
                     </span>
                     <div>
                       <strong dir="ltr">
@@ -166,10 +170,10 @@ export function RoutePreview({
                       <span>
                         <Icon size={14} aria-hidden="true" />
                         {step.result === "succeeded"
-                          ? "موفق در مثال"
+                          ? t("موفق در مثال")
                           : step.result === "failed"
-                            ? "شکست ساختگی در مثال"
-                            : "در این مثال استفاده نشد"}
+                            ? t("شکست ساختگی در مثال")
+                            : t("در این مثال استفاده نشد")}
                       </span>
                     </div>
                   </li>
@@ -179,7 +183,7 @@ export function RoutePreview({
           )}
           {error && (
             <p className="inline-error" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
         </>
@@ -187,15 +191,17 @@ export function RoutePreview({
         <div className="combo-route-unknown">
           <CircleHelp size={21} aria-hidden="true" />
           <p>
-            پیش‌نمایش در دسترس نیست؛ strategy نامشخص است یا اعضای در دسترس نمونه
-            برای آن موجود نیستند. مسیر را حدس نمی‌زنیم.
+            {t(
+              "پیش‌نمایش در دسترس نیست؛ strategy نامشخص است یا اعضای در دسترس نمونه برای آن موجود نیستند. مسیر را حدس نمی‌زنیم.",
+            )}
           </p>
         </div>
       )}
       {combo.strategy === "round-robin" && (
         <p className="field-hint">
-          این مثال فقط عضو اول را نشان می‌دهد؛ گردش واقعی بین درخواست‌ها
-          پیاده‌سازی نشده است.
+          {t(
+            "این مثال فقط عضو اول را نشان می‌دهد؛ گردش واقعی بین درخواست‌ها پیاده‌سازی نشده است.",
+          )}
         </p>
       )}
     </section>

@@ -30,7 +30,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    env: { OMNIDESK_CHAT_MODE: "mock" },
+    env: {
+      OMNIDESK_IGNORE_SAVED_CONNECTION: "1",
+      OMNIDESK_APP_ORIGIN: "http://127.0.0.1:3010",
+      OMNIDESK_CONFIG_FILE:
+        "/private/tmp/omnidesk-playwright-config-ts-connection.json",
+      OMNIDESK_CHAT_MODE: "mock",
+      OMNIDESK_MANAGEMENT_MODE: "mock",
+    },
     command: "npm run start -- --hostname 127.0.0.1 --port 3010",
     url: "http://127.0.0.1:3010/chat",
     timeout: 30_000,

@@ -19,8 +19,8 @@ export function sortConversations(
   );
 }
 
-export function formatActivity(timestamp: string): string {
-  return new Intl.DateTimeFormat("fa-IR", {
+export function formatActivity(timestamp: string, locale = "fa-IR"): string {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     hour: "2-digit",

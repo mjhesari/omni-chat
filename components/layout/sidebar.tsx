@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,6 +39,8 @@ function NavItem({
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  const { t } = useI18n();
+
   const pathname = usePathname();
   const Icon = item.icon;
   const active =
@@ -47,8 +50,8 @@ function NavItem({
   const content = (
     <>
       <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-      <span className="nav-label">{item.label}</span>
-      {!item.available && <span className="soon-label">به‌زودی</span>}
+      <span className="nav-label">{t(item.label)}</span>
+      {!item.available && <span className="soon-label">{t("به‌زودی")}</span>}
     </>
   );
 
@@ -59,7 +62,7 @@ function NavItem({
           href={item.href}
           className={`nav-item ${active ? "is-active" : ""}`}
           aria-current={active ? "page" : undefined}
-          aria-label={collapsed ? item.label : undefined}
+          aria-label={collapsed ? t(item.label) : undefined}
           onClick={onNavigate}
         >
           {content}
@@ -68,14 +71,16 @@ function NavItem({
         <span
           className="nav-item is-unavailable"
           aria-disabled="true"
-          aria-label={collapsed ? `${item.label}، به‌زودی` : undefined}
+          aria-label={
+            collapsed ? t("{0}، به‌زودی", { "0": t(item.label) }) : undefined
+          }
         >
           {content}
         </span>
       )}
       {collapsed && (
         <span className="nav-tooltip" aria-hidden="true">
-          {item.label}
+          {t(item.label)}
           {!item.available && " · به‌زودی"}
         </span>
       )}
@@ -91,20 +96,22 @@ export function Sidebar({
   onClose,
   onHelp,
 }: SidebarProps) {
-  const { newConversation, mode, catalogStatus } = useChat();
+  const { t, dir } = useI18n();
+
+  const { newConversation, mode, catalogStatus, managementMode } = useChat();
   const gatewayName =
     mode === "gateway" ? "OmniRoute" : connection.safeDisplayName;
   const { preferences } = usePreferences();
   return (
     <div
       className={`sidebar-content ${collapsed ? "is-collapsed" : ""}`}
-      dir="rtl"
+      dir={dir}
     >
       <div className="sidebar-brand">
         <Link
           href="/chat"
           className="brand"
-          aria-label="OmniDesk، صفحهٔ چت"
+          aria-label={t("OmniDesk، صفحهٔ چت")}
           onClick={onClose}
         >
           <span className="brand-mark">
@@ -119,7 +126,7 @@ export function Sidebar({
             type="button"
             className="icon-button"
             onClick={onClose}
-            aria-label="بستن منوی اصلی"
+            aria-label={t("بستن منوی اصلی")}
           >
             <X size={19} aria-hidden="true" />
           </button>
@@ -129,11 +136,13 @@ export function Sidebar({
             className="icon-button sidebar-toggle"
             onClick={onToggle}
             aria-label={
-              collapsed ? "باز کردن نوار کناری" : "جمع کردن نوار کناری"
+              collapsed ? t("باز کردن نوار کناری") : t("جمع کردن نوار کناری")
             }
             aria-expanded={!collapsed}
             aria-controls="desktop-navigation"
-            title={collapsed ? "باز کردن نوار کناری" : "جمع کردن نوار کناری"}
+            title={
+              collapsed ? t("باز کردن نوار کناری") : t("جمع کردن نوار کناری")
+            }
           >
             {collapsed ? (
               <PanelLeftOpen size={18} aria-hidden="true" />
@@ -148,21 +157,29 @@ export function Sidebar({
           {preferences.workspaceName.slice(0, 1)}
         </span>
         <div>
-          <strong title={preferences.workspaceName}>
-            {preferences.workspaceName}
+          <strong
+            title={
+              preferences.workspaceName === "فضای شخصی"
+                ? t("فضای شخصی")
+                : preferences.workspaceName
+            }
+          >
+            {preferences.workspaceName === "فضای شخصی"
+              ? t("فضای شخصی")
+              : preferences.workspaceName}
           </strong>
-          <span>میز کار اختصاصی</span>
+          <span>{t("میز کار اختصاصی")}</span>
         </div>
-        <span className="local-badge">محلی</span>
+        <span className="local-badge">{t("محلی")}</span>
       </div>
       <nav
         id={mobile ? "mobile-navigation" : "desktop-navigation"}
-        aria-label="ناوبری اصلی"
+        aria-label={t("ناوبری اصلی")}
         className="main-navigation"
       >
         {navigationGroups.map((group) => (
-          <div className="nav-group" key={group.label}>
-            <p className="nav-group-label">{group.label}</p>
+          <div className="nav-group" key={t(group.label)}>
+            <p className="nav-group-label">{t(group.label)}</p>
             <div className="nav-items">
               {group.items.map((item) => (
                 <NavItem
@@ -191,7 +208,9 @@ export function Sidebar({
           {collapsed && (
             <span className="sr-only">
               {gatewayName} ·{" "}
-              {mode === "gateway" ? "چت واقعی" : "وضعیت نمایشی، نمای کلی درگاه"}
+              {mode === "gateway"
+                ? t("چت واقعی")
+                : t("وضعیت نمایشی، نمای کلی درگاه")}
             </span>
           )}
           <div className="gateway-card-title">
@@ -201,10 +220,10 @@ export function Sidebar({
           {mode === "gateway" ? (
             <span className="status-badge" role="status">
               {catalogStatus === "ready"
-                ? "فهرست دریافت شد"
+                ? t("فهرست دریافت شد")
                 : catalogStatus === "error"
-                  ? "فهرست در دسترس نیست"
-                  : "دریافت فهرست…"}
+                  ? t("فهرست در دسترس نیست")
+                  : t("دریافت فهرست…")}
             </span>
           ) : (
             <StatusBadge
@@ -215,14 +234,17 @@ export function Sidebar({
           )}
           <p>
             {mode === "gateway"
-              ? "چت واقعی؛ صفحات مدیریت نمونه‌اند."
+              ? managementMode === "gateway"
+                ? t("چت و مدیریت واقعی؛ دسترسی هر بخش جدا بررسی می‌شود.")
+                : t("چت واقعی؛ صفحات مدیریت نمونه‌اند.")
               : connection.baseUrl
-                ? "وضعیت آزمایشی؛ اتصال واقعی تأیید نشده"
-                : "اتصال به درگاه هنوز تنظیم نشده است."}
+                ? t("وضعیت آزمایشی؛ اتصال واقعی تأیید نشده")
+                : t("اتصال به درگاه هنوز تنظیم نشده است.")}
           </p>
           {collapsed && (
             <span className="nav-tooltip" aria-hidden="true">
-              {gatewayName} · {mode === "gateway" ? "چت واقعی" : "وضعیت نمایشی"}
+              {gatewayName} ·{" "}
+              {mode === "gateway" ? t("چت واقعی") : t("وضعیت نمایشی")}
             </span>
           )}
         </Link>
@@ -236,17 +258,17 @@ export function Sidebar({
             type="button"
             className="nav-item help-button"
             onClick={onHelp}
-            aria-label={collapsed ? "دربارهٔ این نسخه" : undefined}
+            aria-label={collapsed ? t("دربارهٔ این نسخه") : undefined}
           >
             <CircleHelp size={19} strokeWidth={1.7} aria-hidden="true" />
-            <span className="nav-label">دربارهٔ این نسخه</span>
+            <span className="nav-label">{t("دربارهٔ این نسخه")}</span>
             <span className="version-label" dir="ltr">
               v0.1
             </span>
           </button>
           {collapsed && (
             <span className="nav-tooltip" aria-hidden="true">
-              دربارهٔ این نسخه
+              {t("دربارهٔ این نسخه")}
             </span>
           )}
         </div>

@@ -8,12 +8,14 @@ export function Modal({
   className = "",
   children,
   onClose,
+  dismissible = true,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   labelledBy: string;
   className?: string;
   children: ReactNode;
   onClose?: () => void;
+  dismissible?: boolean;
 }) {
   function containKeyboardFocus(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key !== "Tab") return;
@@ -37,6 +39,7 @@ export function Modal({
   }
 
   function closeOnBackdrop(event: PointerEvent<HTMLDialogElement>) {
+    if (!dismissible) return;
     if (event.target !== event.currentTarget) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (
@@ -57,6 +60,9 @@ export function Modal({
       onPointerDown={closeOnBackdrop}
       onKeyDown={containKeyboardFocus}
       onClose={onClose}
+      onCancel={(event) => {
+        if (!dismissible) event.preventDefault();
+      }}
     >
       {children}
     </dialog>

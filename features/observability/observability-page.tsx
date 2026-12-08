@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -26,6 +27,8 @@ import { RequestTable } from "./request-table";
 import { RequestDetail } from "./request-detail";
 
 export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
+  const { locale, t } = useI18n();
+
   const { data, status, error, scenario, reload } = useObservability();
   const [filters, setFilters] = useState<RequestFilters>(defaultRequestFilters);
   const [page, setPage] = useState(1);
@@ -61,11 +64,11 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
             <p className="eyebrow" dir="ltr">
               OBSERVABILITY / {analytics ? "ANALYTICS" : "REQUEST LOGS"}
             </p>
-            <h1>{analytics ? "تحلیل مصرف" : "گزارش درخواست‌ها"}</h1>
+            <h1>{analytics ? t("تحلیل مصرف") : t("گزارش درخواست‌ها")}</h1>
             <p>
               {analytics
-                ? "مصرف، عملکرد و خطاها در یک نگاه."
-                : "هر درخواست، با اطلاعاتی که در رکورد آن موجود است."}
+                ? t("مصرف، عملکرد و خطاها در یک نگاه.")
+                : t("هر درخواست، با اطلاعاتی که در رکورد آن موجود است.")}
             </p>
           </div>
           <ObservabilityControls
@@ -77,24 +80,26 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
         <div className="catalog-notice">
           <FlaskConical size={18} aria-hidden="true" />
           <p>
-            <strong>دادهٔ نمونه · Mock</strong>این گزارش مستقل از گفتگوها و Route
-            Preview است و مصرف واقعی OmniRoute را نشان نمی‌دهد. تمام فیلترها روی
-            همین نمونه اثر می‌کنند.
+            <strong>{t("دادهٔ نمونه · Mock")}</strong>
+            {" "}{t(
+              "این گزارش مستقل از گفتگوها و Route Preview است و مصرف واقعی OmniRoute را نشان نمی‌دهد. تمام فیلترها روی همین نمونه اثر می‌کنند.",
+            )}
           </p>
         </div>
-        <nav className="observation-tabs" aria-label="صفحات پایش">
+        <nav className="observation-tabs" aria-label={t("صفحات پایش")}>
           <Link href="/analytics" aria-current={analytics ? "page" : undefined}>
-            تحلیل مصرف
+            {t("تحلیل مصرف")}
           </Link>
           <Link href="/logs" aria-current={!analytics ? "page" : undefined}>
-            گزارش درخواست‌ها
+            {t("گزارش درخواست‌ها")}
           </Link>
         </nav>
         {data && (
           <p className="observation-reference">
-            پوشش نمونه: <bdi>{timestampLabel(data.coverageStart)}</bdi> تا{" "}
-            <bdi>{timestampLabel(data.asOf)}</bdi> UTC · بازه‌های آماده نسبت به
-            این مرجع ثابت محاسبه می‌شوند.
+            {t("پوشش نمونه:")}
+            {" "}<bdi>{timestampLabel(data.coverageStart)}</bdi>
+            {" "}{t("تا")} {" "}<bdi>{timestampLabel(data.asOf)}</bdi>
+            {" "}{t("UTC · بازه‌های آماده نسبت به این مرجع ثابت محاسبه می‌شوند.")}
           </p>
         )}
         {status === "loading" ? (
@@ -102,7 +107,7 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
         ) : status === "error" ? (
           <ObservabilityState
             state="error"
-            error={error}
+            error={t(error)}
             onRetry={() => refresh("normal")}
           />
         ) : data?.availability === "unavailable" ? (
@@ -123,11 +128,12 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
             />
             {!window.error && (
               <p className="observation-results" role="status">
-                {numberLabel(records.length)} درخواست در بازهٔ{" "}
+                {numberLabel(records.length, locale)}
+                {" "}{t("درخواست در بازهٔ")}{" "}
                 <bdi>
                   {timestampLabel(new Date(window.start).toISOString())}
                 </bdi>{" "}
-                تا{" "}
+                {t("تا")}{" "}
                 <bdi>{timestampLabel(new Date(window.end).toISOString())}</bdi>{" "}
                 UTC
               </p>
@@ -142,7 +148,7 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
               />
             ) : window.error ? (
               <p className="field-hint">
-                برای نمایش گزارش، بازهٔ زمانی را اصلاح کنید.
+                {t("برای نمایش گزارش، بازهٔ زمانی را اصلاح کنید.")}
               </p>
             ) : records.length === 0 ? (
               <ObservabilityState state="filtered" onRetry={reset} />
@@ -156,37 +162,43 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
                 )}
                 <section
                   className="observation-panel observation-requests"
-                  aria-label="درخواست‌های فیلترشده"
+                  aria-label={t("درخواست‌های فیلترشده")}
                 >
                   <div className="observation-panel-heading">
                     <div>
                       <h2>
-                        {analytics ? "آخرین درخواست‌ها" : "فهرست درخواست‌ها"}
+                        {analytics
+                          ? t("آخرین درخواست‌ها")
+                          : t("فهرست درخواست‌ها")}
                       </h2>
                       <p>
                         {analytics
-                          ? "۱۰ رکورد آخر از نتیجهٔ فیلترها؛ برای دیدن همه، گزارش درخواست‌ها را باز کنید."
-                          : "هر فیلتر، کل مجموعه را پیش از صفحه‌بندی محدود می‌کند."}
+                          ? t(
+                              "۱۰ رکورد آخر از نتیجهٔ فیلترها؛ برای دیدن همه، گزارش درخواست‌ها را باز کنید.",
+                            )
+                          : t(
+                              "هر فیلتر، کل مجموعه را پیش از صفحه‌بندی محدود می‌کند.",
+                            )}
                       </p>
                     </div>
                     {analytics ? (
                       <Link href="/logs" className="secondary-button">
-                        همهٔ گزارش‌ها
+                        {t("همهٔ گزارش‌ها")}
                       </Link>
                     ) : (
                       <label className="catalog-select-label">
-                        تعداد در صفحه
+                        {t("تعداد در صفحه")}
                         <select
-                          aria-label="تعداد درخواست در صفحه"
+                          aria-label={t("تعداد درخواست در صفحه")}
                           value={pageSize}
                           onChange={(event) => {
                             setPageSize(Number(event.target.value));
                             setPage(1);
                           }}
                         >
-                          <option value={10}>۱۰</option>
-                          <option value={20}>۲۰</option>
-                          <option value={50}>۵۰</option>
+                          <option value={10}>{t("۱۰")}</option>
+                          <option value={20}>{t("۲۰")}</option>
+                          <option value={50}>{t("۵۰")}</option>
                         </select>
                       </label>
                     )}
@@ -196,23 +208,31 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
                     onOpen={setSelected}
                     caption={
                       analytics
-                        ? "آخرین درخواست‌های نمونه"
-                        : "درخواست‌های نمونه"
+                        ? t("آخرین درخواست‌های نمونه")
+                        : t("درخواست‌های نمونه")
                     }
                   />
                   {!analytics && (
                     <nav
                       className="request-pagination"
-                      aria-label="صفحه‌بندی درخواست‌ها"
+                      aria-label={t("صفحه‌بندی درخواست‌ها")}
                     >
                       <p role="status">
-                        صفحهٔ {numberLabel(currentPage)} از {numberLabel(pages)}{" "}
-                        · رکورد {numberLabel((currentPage - 1) * pageSize + 1)}{" "}
-                        تا{" "}
+                        {t("صفحهٔ")}
+                        {numberLabel(currentPage, locale)}
+                        {" "}{t("از")}
+                        {numberLabel(pages, locale)} {" "}{t("· رکورد")}
+                        {numberLabel(
+                          (currentPage - 1) * pageSize + 1,
+                          locale,
+                        )}{" "}
+                        {t("تا")}{" "}
                         {numberLabel(
                           Math.min(currentPage * pageSize, records.length),
+                          locale,
                         )}{" "}
-                        از {numberLabel(records.length)}
+                        {t("از")}
+                        {numberLabel(records.length, locale)}
                       </p>
                       <div>
                         <button
@@ -222,7 +242,7 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
                           onClick={() => setPage(currentPage - 1)}
                         >
                           <ChevronRight size={16} aria-hidden="true" />
-                          قبلی
+                          {t("قبلی")}
                         </button>
                         <button
                           type="button"
@@ -230,7 +250,7 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
                           disabled={currentPage === pages}
                           onClick={() => setPage(currentPage + 1)}
                         >
-                          بعدی
+                          {t("بعدی")}
                           <ChevronLeft size={16} aria-hidden="true" />
                         </button>
                       </div>
@@ -242,9 +262,9 @@ export function ObservabilityPage({ mode }: { mode: "analytics" | "logs" }) {
           </>
         )}
         <p className="collection-footnote">
-          فیلد ثبت‌نشده با صفر جایگزین نمی‌شود. هزینه، trace و metadata فقط در
-          صورت وجود داده نمایش داده می‌شوند. محتوا در جزئیات به‌صورت پیش‌فرض
-          پنهان است.
+          {t(
+            "فیلد ثبت‌نشده با صفر جایگزین نمی‌شود. هزینه، trace و metadata فقط در صورت وجود داده نمایش داده می‌شوند. محتوا در جزئیات به‌صورت پیش‌فرض پنهان است.",
+          )}
         </p>
         {selected && (
           <RequestDetail

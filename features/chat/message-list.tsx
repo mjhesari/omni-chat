@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useState } from "react";
 import {
@@ -21,6 +22,8 @@ function Message({
   message: ChatMessage;
   lastAssistant: boolean;
 }) {
+  const { t } = useI18n();
+
   const { targets, streaming, target, editMessage, regenerate, mode } =
     useChat();
   const source = message.source ?? mode;
@@ -38,7 +41,7 @@ function Message({
   return (
     <article
       className={`chat-message ${isAssistant ? "assistant-message" : "user-message"}`}
-      aria-label={isAssistant ? "پاسخ دستیار" : "پیام شما"}
+      aria-label={isAssistant ? t("پاسخ دستیار") : t("پیام شما")}
       data-message-id={message.id}
     >
       <div
@@ -59,7 +62,7 @@ function Message({
             </span>
           )}
           {message.status === "stopped" && (
-            <span className="message-status">متوقف شد</span>
+            <span className="message-status">{t("متوقف شد")}</span>
           )}
         </div>
         {editing ? (
@@ -74,7 +77,7 @@ function Message({
             }}
           >
             <label className="sr-only" htmlFor={`edit-${message.id}`}>
-              ویرایش پیام
+              {t("ویرایش پیام")}
             </label>
             <textarea
               id={`edit-${message.id}`}
@@ -86,7 +89,9 @@ function Message({
               dir="auto"
             />
             <p className="field-hint">
-              با ذخیره، پیام‌ها و پاسخ‌های بعد از این پیام جایگزین می‌شوند.
+              {t(
+                "با ذخیره، پیام‌ها و پاسخ‌های بعد از این پیام جایگزین می‌شوند.",
+              )}
             </p>
             <div className="dialog-actions">
               <button
@@ -94,14 +99,14 @@ function Message({
                 className="secondary-button"
                 onClick={() => setEditing(false)}
               >
-                انصراف از ویرایش
+                {t("انصراف از ویرایش")}
               </button>
               <button
                 type="submit"
                 className="primary-button"
                 disabled={!draft.trim() || !canGenerate}
               >
-                ذخیره و پاسخ مجدد
+                {t("ذخیره و پاسخ مجدد")}
               </button>
             </div>
           </form>
@@ -121,7 +126,7 @@ function Message({
                   <span className="attachment-chip" key={file.id}>
                     <Paperclip size={14} aria-hidden="true" />
                     <span dir="auto">{file.name}</span>
-                    <small>نمایشی</small>
+                    <small>{t("نمایشی")}</small>
                   </span>
                 ))}
               </div>
@@ -130,15 +135,15 @@ function Message({
               <div className="streaming-indicator" role="status">
                 <LoaderCircle size={15} className="spin" aria-hidden="true" />
                 {source === "gateway"
-                  ? "در حال دریافت پاسخ…"
+                  ? t("در حال دریافت پاسخ…")
                   : message.content
-                    ? "در حال نوشتن پاسخ آزمایشی…"
-                    : "در حال آماده‌سازی پاسخ آزمایشی…"}
+                    ? t("در حال نوشتن پاسخ آزمایشی…")
+                    : t("در حال آماده‌سازی پاسخ آزمایشی…")}
               </div>
             )}
             {message.status === "error" && (
               <div className="message-error" role="alert">
-                <p>{message.error}</p>
+                <p>{t(message.error)}</p>
                 {lastAssistant && (
                   <button
                     type="button"
@@ -147,7 +152,7 @@ function Message({
                     onClick={() => regenerate(message.id)}
                   >
                     <RotateCcw size={14} aria-hidden="true" />
-                    تلاش دوباره
+                    {t("تلاش دوباره")}
                   </button>
                 )}
               </div>
@@ -157,21 +162,23 @@ function Message({
               message.status === "complete" && (
                 <p className="empty-response">
                   {source === "gateway"
-                    ? "درگاه متن پاسخی برنگرداند. می‌توانید دوباره تلاش کنید."
-                    : "پاسخ آزمایشی خالی بود. می‌توانید دوباره تلاش کنید."}
+                    ? t(
+                        "درگاه متن پاسخی برنگرداند. می‌توانید دوباره تلاش کنید.",
+                      )
+                    : t("پاسخ آزمایشی خالی بود. می‌توانید دوباره تلاش کنید.")}
                 </p>
               )}
             {isAssistant &&
               !message.content &&
               message.status === "stopped" && (
                 <p className="empty-response">
-                  تولید پاسخ قبل از دریافت متن متوقف شد.
+                  {t("تولید پاسخ قبل از دریافت متن متوقف شد.")}
                 </p>
               )}
             <div className="message-actions">
               <CopyButton
                 text={message.content}
-                label={isAssistant ? "کپی پاسخ" : "کپی پیام"}
+                label={isAssistant ? t("کپی پاسخ") : t("کپی پیام")}
                 disabled={!message.content || message.status === "streaming"}
               />
               {!isAssistant && (
@@ -185,7 +192,7 @@ function Message({
                   }}
                 >
                   <Pencil size={14} aria-hidden="true" />
-                  ویرایش پیام
+                  {t("ویرایش پیام")}
                 </button>
               )}
               {isAssistant && lastAssistant && message.status !== "error" && (
@@ -196,7 +203,7 @@ function Message({
                   onClick={() => regenerate(message.id)}
                 >
                   <RotateCcw size={14} aria-hidden="true" />
-                  تولید مجدد
+                  {t("تولید مجدد")}
                 </button>
               )}
             </div>
@@ -208,12 +215,14 @@ function Message({
 }
 
 export function MessageList() {
+  const { t } = useI18n();
+
   const { active } = useChat();
   const lastAssistantId = active.messages.findLast(
     (message) => message.role === "assistant",
   )?.id;
   return (
-    <div className="message-list" aria-label="پیام‌های گفتگو">
+    <div className="message-list" aria-label={t("پیام‌های گفتگو")}>
       {active.messages.map((message) => (
         <Message
           key={message.id}

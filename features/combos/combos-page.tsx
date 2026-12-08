@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,8 @@ import { ComboDetail } from "./combo-detail";
 import { ComboEditor } from "./combo-editor";
 
 export function CombosPage() {
+  const { locale, t } = useI18n();
+
   const {
     combos,
     combosReady,
@@ -91,9 +94,11 @@ export function CombosPage() {
             <p className="eyebrow" dir="ltr">
               GATEWAY / COMBOS
             </p>
-            <h1>چند مدل، یک انتخاب</h1>
+            <h1>{t("چند مدل، یک انتخاب")}</h1>
             <p>
-              اعضا و استراتژی کامبوها را ببینید و طرح‌های محلی را امتحان کنید.
+              {t(
+                "اعضا و استراتژی کامبوها را ببینید و طرح‌های محلی را امتحان کنید.",
+              )}
             </p>
           </div>
           <button
@@ -106,15 +111,16 @@ export function CombosPage() {
             }}
           >
             <Plus size={17} aria-hidden="true" />
-            کامبوی جدید · Mock
+            {t("کامبوی جدید · Mock")}
           </button>
         </div>
         <div className="catalog-notice">
           <Blocks size={19} aria-hidden="true" />
           <p>
-            <strong>کامبو با مدل مستقل فرق دارد · Mock</strong> داده‌ها و مسیرها
-            نمونه‌اند. ساخت/ویرایش فقط Prototype محلی است و هیچ endpoint مدیریتی
-            یا مسیر واقعی تأیید نشده است.
+            <strong>{t("کامبو با مدل مستقل فرق دارد · Mock")}</strong>
+            {" "}{t(
+              "داده‌ها و مسیرها نمونه‌اند. ساخت/ویرایش فقط Prototype محلی است و هیچ endpoint مدیریتی یا مسیر واقعی تأیید نشده است.",
+            )}
           </p>
         </div>
         {combosStorageError && (
@@ -126,14 +132,14 @@ export function CombosPage() {
                 className="secondary-button"
                 onClick={retryCombosStorage}
               >
-                تلاش دوباره برای ذخیرهٔ طرح‌ها
+                {t("تلاش دوباره برای ذخیرهٔ طرح‌ها")}
               </button>
             )}
           </div>
         )}
         {feedback && (
           <p className="combo-save-feedback" role="status">
-            {feedback}
+            {t(feedback)}
           </p>
         )}
         <div className="combo-page-controls">
@@ -148,8 +154,9 @@ export function CombosPage() {
             }}
           />
           <p className="field-hint">
-            حالت فهرست فقط برای آزمون رابط است؛ طرح‌های ذخیره‌شده را حذف
-            نمی‌کند.
+            {t(
+              "حالت فهرست فقط برای آزمون رابط است؛ طرح‌های ذخیره‌شده را حذف نمی‌کند.",
+            )}
           </p>
         </div>
         <div className="catalog-filter-bar combo-filter-bar">
@@ -157,39 +164,39 @@ export function CombosPage() {
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
-              aria-label="جستجوی کامبوها"
-              placeholder="نام، شناسه، مدل یا ارائه‌دهندهٔ عضو…"
+              aria-label={t("جستجوی کامبوها")}
+              placeholder={t("نام، شناسه، مدل یا ارائه‌دهندهٔ عضو…")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
           <label className="catalog-select-label">
-            وضعیت
+            {t("وضعیت")}
             <select
-              aria-label="فیلتر وضعیت کامبو"
+              aria-label={t("فیلتر وضعیت کامبو")}
               value={status}
               onChange={(event) => setStatus(event.target.value)}
             >
-              <option value="all">همهٔ وضعیت‌ها</option>
-              <option value="available">در دسترس</option>
-              <option value="unavailable">خارج از دسترس</option>
-              <option value="unknown">نامشخص</option>
+              <option value="all">{t("همهٔ وضعیت‌ها")}</option>
+              <option value="available">{t("در دسترس")}</option>
+              <option value="unavailable">{t("خارج از دسترس")}</option>
+              <option value="unknown">{t("نامشخص")}</option>
             </select>
           </label>
           <label className="catalog-select-label">
-            استراتژی
+            {t("استراتژی")}
             <select
-              aria-label="فیلتر استراتژی کامبو"
+              aria-label={t("فیلتر استراتژی کامبو")}
               value={strategy}
               onChange={(event) => setStrategy(event.target.value)}
             >
-              <option value="all">همهٔ استراتژی‌ها</option>
+              <option value="all">{t("همهٔ استراتژی‌ها")}</option>
               {strategies.map((value) => (
                 <option value={value} key={value}>
-                  {comboStrategyLabel(value)}
+                  {t(comboStrategyLabel(value))}
                 </option>
               ))}
-              <option value="unknown">نامشخص</option>
+              <option value="unknown">{t("نامشخص")}</option>
             </select>
           </label>
           <button
@@ -197,18 +204,19 @@ export function CombosPage() {
             className="catalog-link-button"
             onClick={resetFilters}
           >
-            پاک کردن فیلترها
+            {t("پاک کردن فیلترها")}
           </button>
         </div>
         <div className="catalog-model-toolbar">
           <p aria-live="polite">
-            {filtered.length.toLocaleString("fa-IR")} کامبو
+            {filtered.length.toLocaleString(locale)}
+            {" "}{t("کامبو")}
           </p>
           <span>
             {combos
               .filter((combo) => combo.local)
-              .length.toLocaleString("fa-IR")}{" "}
-            طرح محلی · ثبت‌نشده روی Gateway
+              .length.toLocaleString(locale)}{" "}
+            {t("طرح محلی · ثبت‌نشده روی Gateway")}
           </span>
         </div>
         {loading ? (
@@ -220,13 +228,13 @@ export function CombosPage() {
             status="empty"
             emptyTitle={
               records.length
-                ? "کامبویی با این فیلتر پیدا نشد"
-                : "فهرست کامبوها در این سناریو خالی است"
+                ? t("کامبویی با این فیلتر پیدا نشد")
+                : t("فهرست کامبوها در این سناریو خالی است")
             }
             onRetry={reset}
           />
         ) : (
-          <section className="combo-grid" aria-label="فهرست کامبوها">
+          <section className="combo-grid" aria-label={t("فهرست کامبوها")}>
             {filtered.map((combo) => (
               <article
                 className="combo-card"
@@ -244,26 +252,26 @@ export function CombosPage() {
                   <CatalogStatus status={combo.status} />
                 </div>
                 <div className="combo-kind-tags">
-                  <span>کامبو</span>
+                  <span>{t("کامبو")}</span>
                   <span>
                     {combo.local
-                      ? "Prototype محلی · Mock"
-                      : "نمونهٔ پایه · Mock"}
+                      ? t("Prototype محلی · Mock")
+                      : t("نمونهٔ پایه · Mock")}
                   </span>
                 </div>
                 <p className="combo-card-description">
-                  {combo.description ?? "توضیح این کامبو نامشخص است."}
+                  {combo.description ?? t("توضیح این کامبو نامشخص است.")}
                 </p>
                 <dl className="combo-card-facts">
                   <div>
-                    <dt>استراتژی نمونه</dt>
-                    <dd>{comboStrategyLabel(combo.strategy)}</dd>
+                    <dt>{t("استراتژی نمونه")}</dt>
+                    <dd>{t(comboStrategyLabel(combo.strategy))}</dd>
                   </div>
                   <div>
-                    <dt>تعداد اعضا</dt>
+                    <dt>{t("تعداد اعضا")}</dt>
                     <dd>
-                      {combo.modelRefs?.length.toLocaleString("fa-IR") ??
-                        "نامشخص"}
+                      {combo.modelRefs?.length.toLocaleString(locale) ??
+                        t("نامشخص")}
                     </dd>
                   </div>
                 </dl>
@@ -279,7 +287,7 @@ export function CombosPage() {
                     onClick={() => setDetailId(combo.id)}
                   >
                     <Eye size={15} aria-hidden="true" />
-                    جزئیات و مسیر نمونه
+                    {t("جزئیات و مسیر نمونه")}
                   </button>
                   <button
                     type="button"
@@ -291,7 +299,7 @@ export function CombosPage() {
                     }}
                   >
                     <Pencil size={15} aria-hidden="true" />
-                    ویرایش Mock
+                    {t("ویرایش Mock")}
                   </button>
                   <button
                     type="button"
@@ -308,7 +316,9 @@ export function CombosPage() {
                     }}
                   >
                     <MessageSquare size={15} aria-hidden="true" />
-                    {mode === "gateway" ? "نمونه؛ چت غیرفعال" : "استفاده در چت"}
+                    {mode === "gateway"
+                      ? t("نمونه؛ چت غیرفعال")
+                      : t("استفاده در چت")}
                   </button>
                 </div>
               </article>
@@ -316,8 +326,9 @@ export function CombosPage() {
           </section>
         )}
         <p className="collection-footnote">
-          مسیر واقعی درخواست، latency، مصرف و نتیجهٔ fallback در این مرحله دریافت
-          یا حدس زده نمی‌شوند.
+          {t(
+            "مسیر واقعی درخواست، latency، مصرف و نتیجهٔ fallback در این مرحله دریافت یا حدس زده نمی‌شوند.",
+          )}
         </p>
       </div>
       {selected && (

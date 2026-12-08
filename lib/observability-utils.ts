@@ -21,10 +21,12 @@ export const requestStatusLabels = {
   cancelled: "لغوشده",
   unknown: "نامشخص",
 };
-export function numberLabel(value: number | undefined) {
+export function numberLabel(value: number | undefined, locale = "fa-IR") {
   return value === undefined
-    ? "در دسترس نیست"
-    : value.toLocaleString("fa-IR", { maximumFractionDigits: 1 });
+    ? locale === "en-US"
+      ? "Unavailable"
+      : "در دسترس نیست"
+    : value.toLocaleString(locale, { maximumFractionDigits: 1 });
 }
 export function timestampLabel(value: string) {
   return new Date(value).toISOString().replace("T", " ").slice(0, 16);

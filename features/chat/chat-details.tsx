@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useRef, useState, type FormEvent } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -8,6 +9,8 @@ import type { MockScenario } from "@/lib/types/chat";
 import { validGenerationParameters } from "@/lib/generation";
 
 export function ChatDetails() {
+  const { t } = useI18n();
+
   const {
     active,
     target,
@@ -42,8 +45,8 @@ export function ChatDetails() {
       <button
         type="button"
         className="icon-button"
-        aria-label="جزئیات و تنظیمات گفتگو"
-        title="جزئیات و تنظیمات گفتگو"
+        aria-label={t("جزئیات و تنظیمات گفتگو")}
+        title={t("جزئیات و تنظیمات گفتگو")}
         aria-haspopup="dialog"
         disabled={streaming || !storageReady}
         onClick={() => {
@@ -62,16 +65,16 @@ export function ChatDetails() {
       >
         <div className="picker-heading">
           <div>
-            <h2 id="chat-details-title">جزئیات گفتگو</h2>
+            <h2 id="chat-details-title">{t("جزئیات گفتگو")}</h2>
             <p>
-              تنظیمات فقط برای همین گفتگو ·{" "}
+              {t("تنظیمات فقط برای همین گفتگو ·")}{" "}
               {mode === "gateway" ? "OmniRoute" : "Mock"}
             </p>
           </div>
           <button
             type="button"
             className="icon-button"
-            aria-label="بستن جزئیات"
+            aria-label={t("بستن جزئیات")}
             onClick={() => dialog.current?.close()}
           >
             <X size={19} aria-hidden="true" />
@@ -80,25 +83,25 @@ export function ChatDetails() {
         <div className="details-body">
           <dl className="context-facts">
             <div>
-              <dt>هدف انتخاب‌شده</dt>
-              <dd dir="ltr">{target?.name ?? "نامشخص"}</dd>
+              <dt>{t("هدف انتخاب‌شده")}</dt>
+              <dd dir="ltr">{target?.name ?? t("نامشخص")}</dd>
             </div>
             <div>
-              <dt>نوع</dt>
+              <dt>{t("نوع")}</dt>
               <dd>
-                {target?.kind === "combo" ? "کامبو" : "مدل"}
-                {mode === "mock" ? " · نمونه" : " · درگاه"}
+                {target?.kind === "combo" ? t("کامبو") : t("مدل")}
+                {mode === "mock" ? t("· نمونه") : t("· درگاه")}
               </dd>
             </div>
             {target?.kind === "combo" && (
               <div>
-                <dt>استراتژی</dt>
-                <dd>{target.strategy ?? "نامشخص"}</dd>
+                <dt>{t("استراتژی")}</dt>
+                <dd>{target.strategy ?? t("نامشخص")}</dd>
               </div>
             )}
             {target?.kind === "combo" && (
               <div>
-                <dt>مدل‌های عضو</dt>
+                <dt>{t("مدل‌های عضو")}</dt>
                 <dd>
                   {target.modelRefs
                     ? target.modelRefs
@@ -107,31 +110,36 @@ export function ChatDetails() {
                             targets.find((item) => item.id === id)?.name ?? id,
                         )
                         .join("، ")
-                    : "نامشخص"}
+                    : t("نامشخص")}
                 </dd>
               </div>
             )}
             <div>
-              <dt>توکن‌های مصرف‌شده</dt>
-              <dd>در دسترس نیست</dd>
+              <dt>{t("توکن‌های مصرف‌شده")}</dt>
+              <dd>{t("در دسترس نیست")}</dd>
             </div>
             <div>
-              <dt>زمان پاسخ واقعی</dt>
-              <dd>در دسترس نیست</dd>
+              <dt>{t("زمان پاسخ واقعی")}</dt>
+              <dd>{t("در دسترس نیست")}</dd>
             </div>
           </dl>
           {mode === "mock" && target?.kind === "combo" && (
             <p className="field-hint">
-              انتخاب کامبو فقط پاسخ Mock می‌سازد؛ مسیریابی و fallback واقعی در
-              چت اجرا نمی‌شوند.
+              {t(
+                "انتخاب کامبو فقط پاسخ Mock می‌سازد؛ مسیریابی و fallback واقعی در چت اجرا نمی‌شوند.",
+              )}
             </p>
           )}
           <form onSubmit={save} className="generation-form" noValidate>
-            <p className="form-section-title">پارامترهای تولید</p>
+            <p className="form-section-title">{t("پارامترهای تولید")}</p>
             <p className="field-hint">
               {mode === "gateway"
-                ? "پارامترها همراه متن به درگاه ارسال می‌شوند؛ پشتیبانی هر پارامتر به مدل بستگی دارد."
-                : "در این نسخه ذخیره می‌شوند؛ پاسخ Mock از پیش آماده است و با این پارامترها تغییر نمی‌کند."}
+                ? t(
+                    "پارامترها همراه متن به درگاه ارسال می‌شوند؛ پشتیبانی هر پارامتر به مدل بستگی دارد.",
+                  )
+                : t(
+                    "در این نسخه ذخیره می‌شوند؛ پاسخ Mock از پیش آماده است و با این پارامترها تغییر نمی‌کند.",
+                  )}
             </p>
             <div className="parameter-grid">
               <label>
@@ -155,7 +163,7 @@ export function ChatDetails() {
                 />
               </label>
               <label>
-                سقف توکن
+                {t("سقف توکن")}
                 <input
                   type="number"
                   min="64"
@@ -174,7 +182,7 @@ export function ChatDetails() {
               </label>
             </div>
             <label>
-              پرامپت سیستمی
+              {t("پرامپت سیستمی")}
               <textarea
                 rows={3}
                 maxLength={4000}
@@ -182,33 +190,34 @@ export function ChatDetails() {
                 onChange={(event) =>
                   setDraft({ ...draft, systemPrompt: event.target.value })
                 }
-                placeholder="راهنمای رفتار دستیار…"
+                placeholder={t("راهنمای رفتار دستیار…")}
               />
             </label>
             {mode === "mock" && (
               <>
                 <label>
-                  آزمایش حالت پاسخ بعدی
+                  {t("آزمایش حالت پاسخ بعدی")}
                   <select
                     value={nextScenario}
                     onChange={(event) =>
                       setNextScenario(event.target.value as MockScenario)
                     }
                   >
-                    <option value="normal">پاسخ عادی آزمایشی</option>
-                    <option value="error">شبیه‌سازی خطا</option>
-                    <option value="empty">شبیه‌سازی پاسخ خالی</option>
+                    <option value="normal">{t("پاسخ عادی آزمایشی")}</option>
+                    <option value="error">{t("شبیه‌سازی خطا")}</option>
+                    <option value="empty">{t("شبیه‌سازی پاسخ خالی")}</option>
                   </select>
                 </label>
                 <p className="field-hint">
-                  حالت آزمایش فقط یک بار اجرا می‌شود؛ تلاش دوباره پاسخ عادی
-                  می‌سازد.
+                  {t(
+                    "حالت آزمایش فقط یک بار اجرا می‌شود؛ تلاش دوباره پاسخ عادی می‌سازد.",
+                  )}
                 </p>
               </>
             )}
             {error && (
               <p className="inline-error" role="alert">
-                {error}
+                {t(error)}
               </p>
             )}
             <div className="dialog-actions">
@@ -217,10 +226,10 @@ export function ChatDetails() {
                 className="secondary-button"
                 onClick={() => dialog.current?.close()}
               >
-                انصراف
+                {t("انصراف")}
               </button>
               <button type="submit" className="primary-button">
-                ذخیرهٔ تنظیمات
+                {t("ذخیرهٔ تنظیمات")}
               </button>
             </div>
           </form>

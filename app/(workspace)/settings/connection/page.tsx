@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { ConnectionPage } from "@/features/gateway/connection-page";
-
-export const metadata: Metadata = { title: "تنظیم اتصال" };
+import { LiveConnectionPage } from "@/features/management/live-connection";
+export const metadata: Metadata = { title: "OmniRoute Connection" };
 export default function ConnectionRoute() {
-  return <ConnectionPage />;
+  return <LiveConnectionPage />;
 }

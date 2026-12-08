@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { Children, isValidElement, type ReactNode } from "react";
 import Markdown from "react-markdown";
@@ -19,6 +20,8 @@ function textContent(children: ReactNode): string {
 }
 
 function CodeBlock({ children }: { children?: ReactNode }) {
+  const { t } = useI18n();
+
   const child = Children.toArray(children)[0];
   const className = isValidElement<{ className?: string }>(child)
     ? (child.props.className ?? "")
@@ -30,13 +33,13 @@ function CodeBlock({ children }: { children?: ReactNode }) {
         <span>{language}</span>
         <CopyButton
           text={textContent(children).replace(/\n$/, "")}
-          label="کپی کد"
+          label={t("کپی کد")}
         />
       </div>
       <pre
         tabIndex={0}
         role="region"
-        aria-label={`کد ${language}؛ قابل پیمایش با کیبورد`}
+        aria-label={t("کد {0}؛ قابل پیمایش با کیبورد", { "0": language })}
       >
         {children}
       </pre>
@@ -45,6 +48,8 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 }
 
 export function MessageContent({ content }: { content: string }) {
+  const { t } = useI18n();
+
   return (
     <div className="message-markdown" dir="auto">
       <Markdown
@@ -54,7 +59,10 @@ export function MessageContent({ content }: { content: string }) {
         components={{
           pre: CodeBlock,
           table: ({ children }) => (
-            <table tabIndex={0} aria-label="جدول پاسخ؛ قابل پیمایش با کیبورد">
+            <table
+              tabIndex={0}
+              aria-label={t("جدول پاسخ؛ قابل پیمایش با کیبورد")}
+            >
               {children}
             </table>
           ),

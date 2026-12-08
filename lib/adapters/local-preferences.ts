@@ -10,7 +10,7 @@ function safePreferences(value: unknown): Preferences {
     typeof p.workspaceName !== "string" ||
     !p.workspaceName.trim() ||
     p.workspaceName.trim().length > 60 ||
-    p.language !== "fa" ||
+    (p.language !== "fa" && p.language !== "en") ||
     p.theme !== "dark" ||
     typeof p.defaultTargetId !== "string" ||
     p.defaultTargetId.length > 500 ||
@@ -23,7 +23,7 @@ function safePreferences(value: unknown): Preferences {
     throw new Error("Invalid preferences");
   return {
     workspaceName: p.workspaceName.trim(),
-    language: "fa",
+    language: p.language,
     theme: "dark",
     defaultTargetId: p.defaultTargetId,
     generation: {

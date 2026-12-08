@@ -1,17 +1,15 @@
 import { test, expect, go, audit } from "./helpers";
 
-test("connection: invalid URLs, save/cancel, cancel checks and all Mock outcomes", async ({
+test("connection: validates addresses, masks keys and cancels drafts", async ({
   page,
 }) => {
   await go(page, "/settings/connection");
   const url = page.getByLabel("نشانی پایهٔ درگاه", { exact: true });
-  const save = page.getByRole("button", { name: "ذخیرهٔ تنظیمات", exact: true });
-  await expect(
-    page.getByLabel("کلید API · نمونه", { exact: true }),
-  ).toBeDisabled();
-  await expect(
-    page.getByLabel("کلید API · نمونه", { exact: true }),
-  ).toHaveAttribute("type", "password");
+  const initial = await url.inputValue();
+  await expect(page.getByLabel("کلید چت", { exact: true })).toHaveAttribute(
+    "type",
+    "password",
+  );
   for (const invalid of [
     "not-a-url",
     "http://user:password@localhost:9876",
@@ -19,63 +17,15 @@ test("connection: invalid URLs, save/cancel, cancel checks and all Mock outcomes
     "http://localhost:9876#fragment",
   ]) {
     await url.fill(invalid);
-    await save.click();
-    await expect(page.locator("#connection-url-error")).toBeVisible();
-    expect(
-      await page.evaluate(() =>
-        localStorage.getItem("omnidesk.gateway-settings.v1"),
-      ),
-    ).toBeNull();
-  }
-  await url.fill("http://127.0.0.1:9876/v1/");
-  await save.click();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          JSON.parse(
-            localStorage.getItem("omnidesk.gateway-settings.v1") ?? "null",
-          )?.baseUrl,
-      ),
-    )
-    .toBe("http://127.0.0.1:9876/v1");
-  await url.fill("http://127.0.0.1:9999");
-  await page
-    .getByRole("button", { name: "انصراف از تغییرات", exact: true })
-    .click();
-  await expect(url).toHaveValue("http://127.0.0.1:9876/v1");
-  const run = page.getByRole("button", {
-    name: "اجرای آزمایش Mock",
-    exact: true,
-  });
-  await run.click();
-  await page.getByRole("button", { name: "لغو آزمایش", exact: true }).click();
-  await expect(page.locator(".gateway-result .status-badge")).toContainText(
-    "بررسی‌نشده",
-  );
-  for (const [scenario, status] of [
-    ["connected", "متصل"],
-    ["failed", "قطع"],
-    ["unknown", "نامشخص"],
-    ["empty", "متصل"],
-  ]) {
     await page
-      .getByLabel("سناریوی نمایشی", { exact: true })
-      .selectOption(scenario);
-    await run.click();
-    await expect(
-      page.getByRole("button", { name: "لغو آزمایش", exact: true }),
-    ).toBeHidden();
-    await expect(page.locator(".gateway-result .status-badge")).toContainText(
-      status,
-    );
+      .getByRole("button", { name: "ذخیره و اعمال", exact: true })
+      .click();
+    await expect(page.locator("main").getByRole("alert")).toBeVisible();
   }
-  await audit(page, "connection after test");
-  await page.reload();
-  await expect(url).toHaveValue("http://127.0.0.1:9876/v1");
-  await expect(page.locator(".gateway-result .status-badge")).toContainText(
-    "بررسی‌نشده",
-  );
+  await page.getByRole("button", { name: "لغو تغییرات", exact: true }).click();
+  await expect(url).toHaveValue(initial);
+  await expect(page.getByLabel("کلید چت", { exact: true })).toHaveValue("");
+  await audit(page, "connection settings");
 });
 
 test("catalog: provider deep-link, combined filters, favorites and comparison cap", async ({

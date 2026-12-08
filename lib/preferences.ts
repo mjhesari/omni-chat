@@ -10,7 +10,7 @@ export const defaultPreferences: Preferences = {
   workspaceName: "فضای شخصی",
   language: "fa",
   theme: "dark",
-  defaultTargetId: "mock/sonnet",
+  defaultTargetId: "",
   generation: { ...defaultParameters },
   textSize: "standard",
   reduceMotion: false,

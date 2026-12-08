@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,8 @@ export function ModelDetail({
   provider?: CatalogProvider;
   onClose: () => void;
 }) {
+  const { locale, t } = useI18n();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const {
     favoriteIds,
@@ -50,58 +53,62 @@ export function ModelDetail({
         <button
           type="button"
           className="icon-button"
-          aria-label="بستن جزئیات مدل"
+          aria-label={t("بستن جزئیات مدل")}
           onClick={() => dialog.current?.close()}
         >
           <X size={19} aria-hidden="true" />
         </button>
       </div>
       <div className="catalog-drawer-body">
-        <p className="eyebrow">مدل مستقل · Mock</p>
+        <p className="eyebrow">{t("مدل مستقل · Mock")}</p>
         <h2 id="model-detail-title" dir="ltr">
           {model.displayName ?? model.id}
         </h2>
         <CatalogStatus status={model.status} />
         <p className="catalog-detail-description">
           {model.description ??
-            "توضیحات مدل نامشخص است؛ شناسهٔ اصلی بدون تغییر نمایش داده می‌شود."}
+            t(
+              "توضیحات مدل نامشخص است؛ شناسهٔ اصلی بدون تغییر نمایش داده می‌شود.",
+            )}
         </p>
         <dl className="catalog-facts">
           <div>
-            <dt>شناسهٔ دقیق</dt>
+            <dt>{t("شناسهٔ دقیق")}</dt>
             <dd dir="ltr">{model.id}</dd>
           </div>
           <div>
-            <dt>نام نمایشی</dt>
+            <dt>{t("نام نمایشی")}</dt>
             <dd dir={model.displayName ? "ltr" : undefined}>
-              {model.displayName ?? "نامشخص"}
+              {model.displayName ?? t("نامشخص")}
             </dd>
           </div>
           <div>
-            <dt>ارائه‌دهنده</dt>
+            <dt>{t("ارائه‌دهنده")}</dt>
             <dd dir="ltr">
               {provider?.name ?? provider?.id ?? model.providerId}
             </dd>
           </div>
           <div>
-            <dt>پنجرهٔ زمینه</dt>
+            <dt>{t("پنجرهٔ زمینه")}</dt>
             <dd>
               {model.contextWindow === undefined
-                ? "نامشخص"
-                : `${model.contextWindow.toLocaleString("fa-IR")} توکن · نمونه`}
+                ? t("نامشخص")
+                : t("{0} توکن · نمونه", {
+                    "0": model.contextWindow.toLocaleString(locale),
+                  })}
             </dd>
           </div>
         </dl>
-        <CopyButton text={model.id} label="کپی شناسهٔ مدل" />
+        <CopyButton text={model.id} label={t("کپی شناسهٔ مدل")} />
         <section className="catalog-detail-section">
-          <h3>قابلیت‌های نمونه</h3>
+          <h3>{t("قابلیت‌های نمونه")}</h3>
           <div className="catalog-capabilities">
             {model.capabilities ? (
               model.capabilities.map((capability) => (
                 <span key={capability}>{capability}</span>
               ))
             ) : (
-              <span className="unknown-capability">نامشخص</span>
+              <span className="unknown-capability">{t("نامشخص")}</span>
             )}
           </div>
         </section>
@@ -117,12 +124,13 @@ export function ModelDetail({
               ))}
             </dl>
           ) : (
-            <p className="field-hint">نامشخص</p>
+            <p className="field-hint">{t("نامشخص")}</p>
           )}
         </section>
         <p className="catalog-readonly-note">
-          این metadata فقط نمونه است؛ پنجرهٔ زمینه و قابلیت‌های واقعی باید از
-          درگاه تأیید شوند.
+          {t(
+            "این metadata فقط نمونه است؛ پنجرهٔ زمینه و قابلیت‌های واقعی باید از درگاه تأیید شوند.",
+          )}
         </p>
         <div className="model-detail-actions">
           <button
@@ -137,7 +145,9 @@ export function ModelDetail({
               fill={favorite ? "currentColor" : "none"}
               aria-hidden="true"
             />
-            {favorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
+            {favorite
+              ? t("حذف از علاقه‌مندی‌ها")
+              : t("افزودن به علاقه‌مندی‌ها")}
           </button>
           <button
             type="button"
@@ -157,8 +167,8 @@ export function ModelDetail({
           >
             <MessageSquare size={16} aria-hidden="true" />
             {mode === "gateway"
-              ? "نمونه؛ از انتخاب‌گر چت استفاده کنید"
-              : "گفتگوی جدید با این مدل"}
+              ? t("نمونه؛ از انتخاب‌گر چت استفاده کنید")
+              : t("گفتگوی جدید با این مدل")}
           </button>
         </div>
         {favoritesError && (
@@ -170,13 +180,15 @@ export function ModelDetail({
                 className="secondary-button"
                 onClick={retryFavorites}
               >
-                تلاش دوباره برای ذخیرهٔ علاقه‌مندی‌ها
+                {t("تلاش دوباره برای ذخیرهٔ علاقه‌مندی‌ها")}
               </button>
             )}
           </div>
         )}
         {streaming && (
-          <p className="field-hint">ابتدا پاسخ در حال تولید را متوقف کنید.</p>
+          <p className="field-hint">
+            {t("ابتدا پاسخ در حال تولید را متوقف کنید.")}
+          </p>
         )}
       </div>
     </Modal>

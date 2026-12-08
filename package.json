@@ -10,8 +10,12 @@
     "typecheck": "tsc --noEmit",
     "check:adapters": "node scripts/check-adapters.mjs",
     "check:gateway": "node scripts/check-gateway.mjs",
+    "check:management": "node scripts/check-management.mjs",
     "test:gateway": "playwright test --config playwright.gateway.config.ts",
-    "test:ui": "playwright test"
+    "test:management": "playwright test --config playwright.management.config.ts",
+    "test:ui": "playwright test",
+    "check:settings": "node scripts/check-settings.mjs",
+    "test:settings": "playwright test --config playwright.settings.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "5.3.1",

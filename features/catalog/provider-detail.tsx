@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n";
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
@@ -18,6 +19,8 @@ export function ProviderDetail({
   models: CatalogModel[];
   onClose: () => void;
 }) {
+  const { locale, t } = useI18n();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const related = models.filter((model) => model.providerId === provider.id);
   useEffect(() => {
@@ -37,42 +40,42 @@ export function ProviderDetail({
         <button
           type="button"
           className="icon-button"
-          aria-label="بستن جزئیات ارائه‌دهنده"
+          aria-label={t("بستن جزئیات ارائه‌دهنده")}
           onClick={() => dialog.current?.close()}
         >
           <X size={19} aria-hidden="true" />
         </button>
       </div>
       <div className="catalog-drawer-body">
-        <p className="eyebrow">ارائه‌دهندهٔ نمونه · Mock</p>
+        <p className="eyebrow">{t("ارائه‌دهندهٔ نمونه · Mock")}</p>
         <h2 id="provider-detail-title" dir="auto">
           {provider.name ?? provider.id}
         </h2>
         <CatalogStatus status={provider.status} />
         <p className="catalog-detail-description">
-          {provider.description ?? "توضیحات این ارائه‌دهنده نامشخص است."}
+          {provider.description ?? t("توضیحات این ارائه‌دهنده نامشخص است.")}
         </p>
         <dl className="catalog-facts">
           <div>
-            <dt>شناسه</dt>
+            <dt>{t("شناسه")}</dt>
             <dd dir="ltr">{provider.id}</dd>
           </div>
           <div>
-            <dt>آخرین بررسی نمونه</dt>
+            <dt>{t("آخرین بررسی نمونه")}</dt>
             <dd>
               {provider.lastCheckedAt
-                ? formatActivity(provider.lastCheckedAt)
-                : "نامشخص"}
+                ? formatActivity(provider.lastCheckedAt, locale)
+                : t("نامشخص")}
             </dd>
           </div>
           <div>
-            <dt>مدل‌های منتسب</dt>
-            <dd>{related.length.toLocaleString("fa-IR")}</dd>
+            <dt>{t("مدل‌های منتسب")}</dt>
+            <dd>{related.length.toLocaleString(locale)}</dd>
           </div>
         </dl>
-        <CopyButton text={provider.id} label="کپی شناسهٔ ارائه‌دهنده" />
+        <CopyButton text={provider.id} label={t("کپی شناسهٔ ارائه‌دهنده")} />
         <section className="catalog-detail-section">
-          <h3>مدل‌های این ارائه‌دهنده</h3>
+          <h3>{t("مدل‌های این ارائه‌دهنده")}</h3>
           {related.length ? (
             <ul className="provider-related-models">
               {related.map((model) => (
@@ -84,14 +87,16 @@ export function ProviderDetail({
               ))}
             </ul>
           ) : (
-            <p className="field-hint">مدلی در این نمونه منتسب نشده است.</p>
+            <p className="field-hint">
+              {t("مدلی در این نمونه منتسب نشده است.")}
+            </p>
           )}
           <Link
             href={`/gateway/models?provider=${encodeURIComponent(provider.id)}`}
             className="secondary-button"
             onClick={() => dialog.current?.close()}
           >
-            نمایش مدل‌های این ارائه‌دهنده
+            {t("نمایش مدل‌های این ارائه‌دهنده")}
           </Link>
         </section>
         <section className="catalog-detail-section">
@@ -106,26 +111,27 @@ export function ProviderDetail({
               ))}
             </dl>
           ) : (
-            <p className="field-hint">نامشخص</p>
+            <p className="field-hint">{t("نامشخص")}</p>
           )}
         </section>
         <section className="catalog-detail-section">
-          <h3>خطاهای اخیر</h3>
+          <h3>{t("خطاهای اخیر")}</h3>
           {provider.recentErrors ? (
             <ul className="catalog-error-list">
               {provider.recentErrors.map((error) => (
-                <li key={error}>{error}</li>
+                <li key={t(error)}>{t(error)}</li>
               ))}
             </ul>
           ) : (
             <p className="field-hint">
-              در دسترس نیست؛ لاگ واقعی دریافت نشده است.
+              {t("در دسترس نیست؛ لاگ واقعی دریافت نشده است.")}
             </p>
           )}
         </section>
         <p className="catalog-readonly-note">
-          این نما فقط خواندنی است. کلید و اطلاعات ورود واقعی در این نمونه وجود
-          ندارند؛ قابلیت مدیریت Provider تأیید نشده است.
+          {t(
+            "این نما فقط خواندنی است. کلید و اطلاعات ورود واقعی در این نمونه وجود ندارند؛ قابلیت مدیریت Provider تأیید نشده است.",
+          )}
         </p>
       </div>
     </Modal>
