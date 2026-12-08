@@ -21,13 +21,17 @@ function Message({
   message: ChatMessage;
   lastAssistant: boolean;
 }) {
-  const { targets, streaming, target, editMessage, regenerate } = useChat();
+  const { targets, streaming, target, editMessage, regenerate, mode } =
+    useChat();
+  const source = message.source ?? mode;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
   const isAssistant = message.role === "assistant";
   const author = isAssistant
     ? (targets.find((item) => item.id === message.targetId)?.name ??
-      "دستیار آزمایشی")
+      (source === "gateway"
+        ? (message.targetId ?? "دستیار")
+        : "دستیار آزمایشی"))
     : "شما";
   const canGenerate = !streaming && target?.status === "available";
 
@@ -48,10 +52,10 @@ function Message({
       </div>
       <div className="message-body">
         <div className="message-author">
-          <strong dir="auto">{author}</strong>
+          <h2 dir="auto">{author}</h2>
           {isAssistant && (
             <span className="target-kind" dir="ltr">
-              Mock
+              {source === "gateway" ? "OmniRoute" : "Mock"}
             </span>
           )}
           {message.status === "stopped" && (
@@ -125,9 +129,11 @@ function Message({
             {message.status === "streaming" && (
               <div className="streaming-indicator" role="status">
                 <LoaderCircle size={15} className="spin" aria-hidden="true" />
-                {message.content
-                  ? "در حال نوشتن پاسخ آزمایشی…"
-                  : "در حال آماده‌سازی پاسخ آزمایشی…"}
+                {source === "gateway"
+                  ? "در حال دریافت پاسخ…"
+                  : message.content
+                    ? "در حال نوشتن پاسخ آزمایشی…"
+                    : "در حال آماده‌سازی پاسخ آزمایشی…"}
               </div>
             )}
             {message.status === "error" && (
@@ -150,7 +156,9 @@ function Message({
               !message.content &&
               message.status === "complete" && (
                 <p className="empty-response">
-                  پاسخ آزمایشی خالی بود. می‌توانید دوباره تلاش کنید.
+                  {source === "gateway"
+                    ? "درگاه متن پاسخی برنگرداند. می‌توانید دوباره تلاش کنید."
+                    : "پاسخ آزمایشی خالی بود. می‌توانید دوباره تلاش کنید."}
                 </p>
               )}
             {isAssistant &&

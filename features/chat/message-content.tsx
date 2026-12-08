@@ -33,7 +33,13 @@ function CodeBlock({ children }: { children?: ReactNode }) {
           label="کپی کد"
         />
       </div>
-      <pre>{children}</pre>
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={`کد ${language}؛ قابل پیمایش با کیبورد`}
+      >
+        {children}
+      </pre>
     </div>
   );
 }
@@ -47,6 +53,11 @@ export function MessageContent({ content }: { content: string }) {
         skipHtml
         components={{
           pre: CodeBlock,
+          table: ({ children }) => (
+            <table tabIndex={0} aria-label="جدول پاسخ؛ قابل پیمایش با کیبورد">
+              {children}
+            </table>
+          ),
           a: ({ children, href }) => (
             <a href={href} target="_blank" rel="noopener noreferrer">
               {children}

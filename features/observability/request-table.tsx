@@ -84,7 +84,7 @@ export function RequestTable({
                   aria-label={`جزئیات درخواست ${record.requestId ?? timestampLabel(record.timestamp)}`}
                   onClick={() => onOpen(record)}
                 >
-                  مشاهده
+                  جزئیات
                 </button>
               </td>
             </tr>

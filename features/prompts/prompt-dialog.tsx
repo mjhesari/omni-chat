@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Trash2, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useChat } from "@/features/chat/chat-provider";
-import { promptCategories } from "@/lib/adapters/mock/prompt-data";
+import { promptCategories } from "@/lib/prompt-options";
 import type { PromptCategory, PromptTemplate } from "@/lib/types/prompt";
 
 export type PromptAction =

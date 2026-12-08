@@ -8,6 +8,10 @@ html[data-motion="reduced"] *::after {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+.settings-page {
+  /* Native backward focus scrolling must leave room for wrapping sticky actions. */
+  scroll-padding-block-start: calc(8rem + 32px);
+}
 .settings-nav {
   display: flex;
   flex-wrap: wrap;

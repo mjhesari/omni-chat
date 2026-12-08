@@ -9,11 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { mockChatAdapter } from "@/lib/adapters/mock/chat";
-import {
-  createEmptyConversation,
-  defaultTargetId,
-} from "@/lib/adapters/mock/chat-data";
+import { createChatAdapter } from "@/lib/adapters";
+import { AdapterError } from "@/lib/adapters/errors";
+import { prototypeWorkspace } from "@/lib/adapters/prototype";
+import { createEmptyConversation } from "@/lib/conversation";
 import type {
   Attachment,
   ChatMessage,
@@ -26,20 +25,24 @@ import type { PromptTemplate } from "@/lib/types/prompt";
 import { useWorkspaceStorage } from "./use-workspace-storage";
 import { useModelFavorites } from "./use-model-favorites";
 import { useComboWorkspace } from "@/features/combos/use-combo-workspace";
-import { comboToTarget } from "@/lib/adapters/mock/combo-data";
+import { comboToTarget } from "@/lib/combo-utils";
 import type { ComboDraft, ComboSaveResult } from "@/lib/types/combo";
 import { usePreferences } from "@/features/settings/preferences-provider";
 import { validGenerationParameters } from "@/lib/generation";
 
-function useChatState() {
+function useChatState(mode: "mock" | "gateway") {
+  const chatAdapter = useMemo(() => createChatAdapter(mode), [mode]);
   const favorites = useModelFavorites();
   const comboWorkspace = useComboWorkspace();
   const { preferences, ready: preferencesReady } = usePreferences();
   const [baseTargets, setTargets] = useState<ChatTarget[]>([]);
-  const targets = [
-    ...baseTargets.filter((item) => item.kind === "model"),
-    ...comboWorkspace.combos.map(comboToTarget),
-  ];
+  const targets =
+    mode === "gateway"
+      ? baseTargets
+      : [
+          ...baseTargets.filter((item) => item.kind === "model"),
+          ...(mode === "mock" ? comboWorkspace.combos.map(comboToTarget) : []),
+        ];
   const [catalogStatus, setCatalogStatus] = useState<
     "loading" | "ready" | "error"
   >("loading");
@@ -50,10 +53,14 @@ function useChatState() {
   );
   const initialDefaults = useMemo(
     () => ({
-      targetId: preferredTarget?.id ?? defaultTargetId,
+      targetId:
+        preferredTarget?.id ??
+        (mode === "gateway"
+          ? (baseTargets[0]?.id ?? "")
+          : prototypeWorkspace.defaultTargetId),
       parameters: preferences.generation,
     }),
-    [preferredTarget?.id, preferences.generation],
+    [preferredTarget?.id, preferences.generation, baseTargets, mode],
   );
   const {
     conversations,
@@ -71,8 +78,10 @@ function useChatState() {
     preferencesReady &&
       catalogStatus !== "loading" &&
       comboWorkspace.combosReady,
+    mode,
   );
   const [scenario, setScenario] = useState<MockScenario>("normal");
+  const [catalogError, setCatalogError] = useState("");
   const running = useRef<{
     controller: AbortController;
     conversationId: string;
@@ -88,17 +97,25 @@ function useChatState() {
 
   useEffect(() => {
     const controller = new AbortController();
-    mockChatAdapter
+    chatAdapter
       .listTargets(controller.signal)
       .then((result) => {
         setTargets(result);
+        setCatalogError("");
         setCatalogStatus("ready");
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setCatalogStatus("error");
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setCatalogStatus("error");
+          setCatalogError(
+            error instanceof AdapterError
+              ? error.message
+              : "دریافت فهرست مدل‌ها ناموفق بود.",
+          );
+        }
       });
     return () => controller.abort();
-  }, [catalogAttempt]);
+  }, [catalogAttempt, chatAdapter]);
 
   useEffect(
     () => () => {
@@ -163,6 +180,7 @@ function useChatState() {
       createdAt: new Date().toISOString(),
       status: "streaming",
       targetId: target.id,
+      source: mode,
     };
     updateConversation(conversationId, (conversation) => ({
       ...conversation,
@@ -171,14 +189,14 @@ function useChatState() {
     const requestScenario = scenario;
     setScenario("normal");
     try {
-      for await (const chunk of mockChatAdapter.streamResponse(
+      for await (const chunk of chatAdapter.streamResponse(
         {
           target,
           messages: history,
           parameters: active.parameters,
-          scenario: requestScenario,
         },
         controller.signal,
+        { scenario: requestScenario },
       )) {
         if (running.current !== request) return;
         updateConversation(conversationId, (conversation) => ({
@@ -209,9 +227,10 @@ function useChatState() {
                 ...message,
                 status: "error",
                 error:
-                  error instanceof Error
+                  error instanceof AdapterError ||
+                  (mode === "mock" && error instanceof Error)
                     ? error.message
-                    : "تولید پاسخ آزمایشی ناموفق بود.",
+                    : "تولید پاسخ ناموفق بود.",
               }
             : message,
         ),
@@ -396,6 +415,7 @@ function useChatState() {
 
   function startWithTarget(targetId: string): boolean {
     if (
+      mode !== "mock" ||
       catalogStatus !== "ready" ||
       !storageReady ||
       !comboWorkspace.combosReady ||
@@ -420,6 +440,8 @@ function useChatState() {
   }
 
   return {
+    mode,
+    catalogError,
     conversations,
     active,
     targets: targets.map((item) =>
@@ -517,8 +539,14 @@ function useChatState() {
 
 const ChatContext = createContext<ReturnType<typeof useChatState> | null>(null);
 
-export function ChatProvider({ children }: { children: ReactNode }) {
-  const chat = useChatState();
+export function ChatProvider({
+  children,
+  mode = "mock",
+}: {
+  children: ReactNode;
+  mode?: "mock" | "gateway";
+}) {
+  const chat = useChatState(mode);
   return <ChatContext.Provider value={chat}>{children}</ChatContext.Provider>;
 }
 

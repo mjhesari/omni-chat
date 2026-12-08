@@ -29,6 +29,7 @@ export function ModelDetail({
     streaming,
     catalogStatus,
     startWithTarget,
+    mode,
   } = useChat();
   const router = useRouter();
   const favorite = favoriteIds.includes(model.id);
@@ -142,6 +143,7 @@ export function ModelDetail({
             type="button"
             className="primary-button"
             disabled={
+              mode === "gateway" ||
               model.status !== "available" ||
               streaming ||
               catalogStatus !== "ready"
@@ -154,7 +156,9 @@ export function ModelDetail({
             }}
           >
             <MessageSquare size={16} aria-hidden="true" />
-            گفتگوی جدید با این مدل
+            {mode === "gateway"
+              ? "نمونه؛ از انتخاب‌گر چت استفاده کنید"
+              : "گفتگوی جدید با این مدل"}
           </button>
         </div>
         {favoritesError && (

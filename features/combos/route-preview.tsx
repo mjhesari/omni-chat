@@ -8,7 +8,7 @@ import type {
   ComboPreviewStep,
   ComboRecord,
 } from "@/lib/types/combo";
-import { previewComboRoute } from "@/lib/adapters/mock/combo-preview";
+import { prototypeWorkspace } from "@/lib/adapters/prototype";
 
 export function RoutePreview({
   combo,
@@ -55,7 +55,7 @@ export function RoutePreview({
     setSteps([]);
     setError("");
     try {
-      const result = await previewComboRoute(
+      const result = await prototypeWorkspace.previewRoute(
         combo,
         scenario,
         controller.signal,

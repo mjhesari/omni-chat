@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { mockCatalogAdapter } from "@/lib/adapters/mock/catalog";
+import { workspaceAdapters } from "@/lib/adapters";
 import type { CatalogScenario, CatalogSnapshot } from "@/lib/types/catalog";
 
 export function useCatalog() {
@@ -14,8 +14,8 @@ export function useCatalog() {
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    mockCatalogAdapter
-      .load(scenario, controller.signal)
+    workspaceAdapters.catalog
+      .load(controller.signal, { scenario })
       .then((snapshot) => {
         if (controller.signal.aborted) return;
         setData(snapshot);

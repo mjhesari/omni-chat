@@ -25,6 +25,7 @@ export interface ChatMessage {
   createdAt: string;
   status: "complete" | "streaming" | "stopped" | "error";
   targetId?: string;
+  source?: "mock" | "gateway";
   attachments?: Attachment[];
   error?: string;
 }

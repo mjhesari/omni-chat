@@ -7,7 +7,7 @@ import { Modal } from "@/components/ui/modal";
 import { CopyButton } from "@/components/ui/copy-button";
 import { CatalogStatus } from "@/features/catalog/catalog-common";
 import { useChat } from "@/features/chat/chat-provider";
-import { comboStrategyLabel } from "@/lib/adapters/mock/combo-data";
+import { comboStrategyLabel } from "@/lib/combo-utils";
 import { formatActivity } from "@/lib/workspace-utils";
 import type { CatalogModel, CatalogProvider } from "@/lib/types/catalog";
 import type { ComboRecord } from "@/lib/types/combo";
@@ -29,11 +29,13 @@ export function ComboDetail({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const { streaming, catalogStatus, combosReady, startWithTarget } = useChat();
+  const { streaming, catalogStatus, combosReady, startWithTarget, mode } =
+    useChat();
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
   const canStart =
+    mode === "mock" &&
     combo.status === "available" &&
     !streaming &&
     catalogStatus === "ready" &&
@@ -143,7 +145,9 @@ export function ComboDetail({
             }}
           >
             <MessageSquare size={16} aria-hidden="true" />
-            گفتگوی جدید با این کامبو
+            {mode === "gateway"
+              ? "نمونه؛ از انتخاب‌گر چت استفاده کنید"
+              : "گفتگوی جدید با این کامبو"}
           </button>
         </div>
         {streaming && (

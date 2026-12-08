@@ -1,34 +1,11 @@
-import type {
-  ChatTarget,
-  Conversation,
-  GenerationParameters,
-} from "@/lib/types/chat";
-import { comboToTarget, mockCombos } from "./combo-data";
+import type { ChatTarget, Conversation } from "@/lib/types/chat";
+import { mockCombos } from "./combo-data";
+import { comboToTarget } from "@/lib/combo-utils";
+import { createEmptyConversation } from "@/lib/conversation";
 
 import { defaultParameters } from "@/lib/generation";
 export { defaultParameters } from "@/lib/generation";
 export const defaultTargetId = "mock/sonnet";
-
-export function createEmptyConversation(
-  id: string,
-  timestamp: string,
-  targetId = defaultTargetId,
-  parameters: GenerationParameters = defaultParameters,
-): Conversation {
-  return {
-    id,
-    title: "چت جدید",
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    pinned: false,
-    archived: false,
-    messages: [],
-    targetId,
-    parameters: { ...parameters },
-    draft: "",
-    attachments: [],
-  };
-}
 
 export const mockTargets: ChatTarget[] = [
   {
@@ -81,30 +58,9 @@ export const mockTargets: ChatTarget[] = [
   ...mockCombos.map(comboToTarget),
 ];
 
-export const promptStarters = [
-  {
-    id: "write",
-    title: "یک ایده را پرورش بده",
-    description: "برای شروع یک پروژه، ایده پیدا کنیم",
-    prompt: "برای یک پروژهٔ شخصی خلاقانه سه ایده پیشنهاد بده.",
-  },
-  {
-    id: "code",
-    title: "با هم کد بنویسیم",
-    description: "یک مسئله را قدم‌به‌قدم حل کنیم",
-    prompt: "یک نمونه کد TypeScript برای یک تابع جمع بنویس و توضیح بده.",
-  },
-  {
-    id: "plan",
-    title: "یک برنامهٔ روشن بساز",
-    description: "کارهای پیچیده را به قدم‌های کوچک تبدیل کنیم",
-    prompt: "برای یادگیری یک مهارت جدید، یک برنامهٔ ساده بنویس.",
-  },
-];
-
 export function createInitialConversations(): Conversation[] {
   return [
-    createEmptyConversation("initial", "2026-01-01T12:00:00Z"),
+    createEmptyConversation("initial", "2026-01-01T12:00:00Z", defaultTargetId),
     {
       id: "sample-code",
       title: "اولین قدم با TypeScript",

@@ -6,7 +6,8 @@ import type {
   ComboRecord,
   ComboSaveResult,
 } from "@/lib/types/combo";
-import { mockCombos } from "@/lib/adapters/mock/combo-data";
+import { prototypeWorkspace } from "@/lib/adapters/prototype";
+const baseCombos = prototypeWorkspace.listBaseCombos();
 import {
   readLocalCombos,
   saveLocalCombos,
@@ -19,11 +20,11 @@ export function useComboWorkspace() {
   const [combosStorageBlocked, setBlocked] = useState(false);
   const [combosStorageError, setError] = useState("");
   const combos = [
-    ...mockCombos.map(
+    ...baseCombos.map(
       (combo) => overrides.find((entry) => entry.id === combo.id) ?? combo,
     ),
     ...overrides.filter(
-      (combo) => !mockCombos.some((entry) => entry.id === combo.id),
+      (combo) => !baseCombos.some((entry) => entry.id === combo.id),
     ),
   ];
 

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useChat } from "@/features/chat/chat-provider";
 import { CopyButton } from "@/components/ui/copy-button";
-import { promptCategories } from "@/lib/adapters/mock/prompt-data";
+import { promptCategories } from "@/lib/prompt-options";
 import { normalizeSearch } from "@/lib/workspace-utils";
 import type { PromptCategory } from "@/lib/types/prompt";
 import { PromptDialog, type PromptAction } from "./prompt-dialog";

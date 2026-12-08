@@ -1,11 +1,4 @@
-import type { PromptCategory, PromptTemplate } from "@/lib/types/prompt";
-
-export const promptCategories: Record<PromptCategory, string> = {
-  writing: "نوشتن",
-  coding: "برنامه‌نویسی",
-  planning: "برنامه‌ریزی",
-  general: "عمومی",
-};
+import type { PromptTemplate } from "@/lib/types/prompt";
 
 export function createInitialPrompts(): PromptTemplate[] {
   return [

@@ -1,6 +1,7 @@
 import type { ComboDraft, ComboErrors, ComboRecord } from "@/lib/types/combo";
-import { mockCombos } from "@/lib/adapters/mock/combo-data";
-import { mockModels } from "@/lib/adapters/mock/catalog-data";
+import { prototypeWorkspace } from "./prototype";
+const mockCombos = prototypeWorkspace.listBaseCombos();
+const mockModels = prototypeWorkspace.listModels();
 
 export const localCombosKey = "omnidesk.combo-prototypes.v1";
 const prototypeStrategies = ["", "fallback", "priority", "round-robin"];

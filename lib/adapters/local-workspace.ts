@@ -60,6 +60,9 @@ function message(value: unknown): value is ChatMessage {
     text(value.status, 32) &&
     ["complete", "streaming", "stopped", "error"].includes(value.status) &&
     (value.targetId === undefined || text(value.targetId, 500)) &&
+    (value.source === undefined ||
+      value.source === "mock" ||
+      value.source === "gateway") &&
     (value.error === undefined || text(value.error, 4000)) &&
     (value.attachments === undefined ||
       (Array.isArray(value.attachments) &&
@@ -108,8 +111,10 @@ function prompt(value: unknown): value is PromptTemplate {
   );
 }
 
-export function readLocalWorkspace(): WorkspaceSnapshot | null {
-  const raw = localStorage.getItem(workspaceStorageKey);
+export function readLocalWorkspace(
+  key = workspaceStorageKey,
+): WorkspaceSnapshot | null {
+  const raw = localStorage.getItem(key);
   if (raw === null) return null;
   if (raw.length > 5 * 1024 * 1024)
     throw new Error("Saved workspace is too large.");
@@ -150,6 +155,9 @@ export function readLocalWorkspace(): WorkspaceSnapshot | null {
   };
 }
 
-export function saveLocalWorkspace(snapshot: WorkspaceSnapshot): void {
-  localStorage.setItem(workspaceStorageKey, JSON.stringify(snapshot));
+export function saveLocalWorkspace(
+  snapshot: WorkspaceSnapshot,
+  key = workspaceStorageKey,
+): void {
+  localStorage.setItem(key, JSON.stringify(snapshot));
 }

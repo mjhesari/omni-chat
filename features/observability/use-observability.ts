@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { mockObservabilityAdapter } from "@/lib/adapters/mock/observability";
+import { workspaceAdapters } from "@/lib/adapters";
 import type {
   ObservabilityScenario,
   ObservabilitySnapshot,
@@ -17,8 +17,8 @@ export function useObservability() {
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    mockObservabilityAdapter
-      .load(scenario, controller.signal)
+    workspaceAdapters.observability
+      .load(controller.signal, { scenario })
       .then((snapshot) => {
         if (controller.signal.aborted) return;
         setData(snapshot);

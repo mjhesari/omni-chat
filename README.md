@@ -6,10 +6,12 @@ A personal OmniRoute workspace built with Next.js App Router, TypeScript, Tailwi
 
 ```sh
 npm ci
-npm run dev
+OMNIDESK_CHAT_MODE=mock npm run dev
 ```
 
-Open http://localhost:3000. `/` redirects to `/chat`.
+This starts the sample workspace at http://localhost:3000. `/` redirects to `/chat`.
+
+**Real chat is now implemented.** The configured local workspace uses http://127.0.0.1:3011/chat; run `npm run dev -- --hostname 127.0.0.1 --port 3011` for that origin. See [the live chat guide](docs/live-chat.md) for server-only configuration, streaming/cancellation, separate storage, validation and limits. An existing `.env.local` selects real mode; `.env.example` defaults to Mock. Do not overwrite your local credential file.
 
 ## Validation
 
@@ -17,9 +19,22 @@ Open http://localhost:3000. `/` redirects to `/chat`.
 npm run lint
 npm run typecheck
 npm run build
+npm run check:adapters
+npm run check:gateway
 ```
 
-## Current scope: Plan 7
+For the reproducible browser/accessibility suite, install Chromium once, build, then run:
+
+```sh
+npx playwright install chromium
+npm run build
+npm run test:ui
+npm run test:gateway
+```
+
+The Mock suite starts/stops its production server on `127.0.0.1:3010`. The real-transport suite uses app port 3012 and a synthetic gateway on 20129. Both use isolated browser storage and need no real OmniRoute key. See the [QA report](docs/qa-report.md) and [live chat validation](docs/live-chat.md). Generated Mock HTML results can be opened with `npx playwright show-report`.
+
+## Current scope: real text chat plus the completed Mock prototype
 
 - Persian RTL content with the desktop sidebar on the left.
 - Dark theme tokens, typography, application layout, and an interactive mock chat.
@@ -50,16 +65,27 @@ npm run build
 - `/analytics`: working time/status/target/provider/request-ID filters, request/token/latency/error KPIs, three charts with exact value tables, model/combo and provider breakdowns, and latest request details.
 - `/logs`: the same mock records and combined filters, 10/20/50-row pagination, metadata/error/trace details, request-ID copy, and payload reveal/hide controls (hidden by default on every open).
 - Independent loading, error, successfully loaded empty report, no matching records, and data-unavailable scenarios; abortable reloads prevent obsolete results.
+- `/settings`: workspace name, supported language, default model/combo, global defaults for new conversations, validation and save/cancel.
+- `/settings/appearance`: supported dark theme, effective standard/large text and reduced motion, with preview before saving.
+- `/settings/capabilities`: card capability-label visibility, the mock attachment-control toggle, and a read-only inventory of declared sample capabilities.
+- Shared preference drafts survive client-side navigation. Reset requires confirmation and changes the draft until saved. Connection drafts/save/cancel are independent of other preferences.
+- A typed adapter composition root and a separate Prototype boundary; UI modules no longer import Mock implementations or perform network I/O directly.
+- Version-specific endpoint evidence and a capability map for installed/running OmniRoute 3.8.53. Its own served OpenAPI matches the installed specification; an authenticated model-list GET succeeded, while management GETs returned 403 with the supplied credential.
+- A safe error taxonomy, server-configured real text chat and proposed aggregate-usage/paginated-log contracts. Management, analytics and log wiring remain inactive.
+- Reproducible Chromium desktop/mobile workflow and axe accessibility tests, including all routes, core dialogs, keyboard behavior, error/empty states and both supported text sizes.
+- Corrected visible/accessibility names, no-result picker semantics, populated-chat/message headings, keyboard-reachable code/tables, hover/loading contrast and focus visibility below sticky Settings actions.
 
-All targets, sample messages, and responses are explicitly **Mock**. Responses are canned text, not model inference. Generation parameters are stored locally but do not alter the canned output. The combo strategy is sample metadata; no routing/fallback executes. Real usage and latency remain unavailable; the observability pages show a separate, clearly labeled sample dataset.
+See [the integration readiness report](docs/omniroute-integration.md) for historical endpoint/authentication evidence and [the live chat guide](docs/live-chat.md) for the current implementation. The supplied key now resides only in the ignored server environment, outside source, browser props and local storage.
 
-Conversations, drafts, generation parameters, and prompts are stored **only in this browser** under `omnidesk.workspace.v1`; no account or cloud synchronization occurs. Writes are debounced by 300 ms and flushed on page hide. Streams interrupted by reload are restored as stopped. Concurrent-tab synchronization is not implemented; use one active workspace tab.
+In **Mock mode**, targets, sample messages and responses are explicitly labeled; responses are canned text. Generation parameters are stored locally but do not alter that canned output. Combo strategy is sample metadata; no routing/fallback executes in the Mock adapter. Real mode uses its separate empty workspace and actual gateway picker/stream. Real usage and latency remain unavailable in both modes; observability pages show a separate, clearly labeled sample dataset.
+
+The local workspace uses `omnidesk.workspace.v1` in Mock mode and `omnidesk.gateway-workspace.v1` in real mode; there is no account or cloud synchronization. Real sends transmit the current conversation's text and parameters to OmniRoute, which has its own processing/logging policies. Local writes are debounced by 300 ms and flushed on page hide. Streams interrupted by reload are restored as stopped. Concurrent-tab synchronization is not implemented; use one active workspace tab.
 
 Storage read failures (including invalid or incompatible JSON) preserve the old value and use temporary in-memory state with a visible notice. Write failures keep the UI usable and offer a save retry. Clearing site data clears the workspace. Sample fixtures are seeded only for a fresh workspace, so deleted samples do not return on reload.
 
 Switching conversations or starting a new one stops an active stream and preserves its partial output. Editing an earlier user turn replaces subsequent turns; the edit form explains this. Retry/regenerate controls operate only on the latest assistant turn, preserving earlier history. A custom conversation name survives later sends and edits. Archived chats are hidden from the sidebar and can be restored from history. Archiving/deleting the active chat selects another available chat or creates a blank one.
 
-Using a prompt always creates a new unsent draft and preserves existing drafts. Prompt deletions do not delete conversations already started with that text. Real OmniRoute integration remains for later plans. No prompts, file contents, or credentials leave the browser.
+Using a prompt always creates a new unsent draft and preserves existing drafts. Prompt deletions do not delete conversations already started with that text. In real mode, explicitly sending the draft transmits its text to OmniRoute. Files are not uploaded and the inference credential stays on the server.
 
 ## Mock Analytics and Request Logs
 
@@ -70,6 +96,18 @@ The sample clock is fixed at **2026-12-07 17:00 UTC**, with 30 days of coverage 
 All filters combine before aggregation and pagination. Request counts include every selected status. Token totals sum only **explicitly provided total tokens**; missing/partial token records are excluded and coverage is shown. Input-only usage never implies a total. Average/median latency use only recorded latency, including recorded zero. Error rate is `errors / (success + error)`; cancelled/unknown statuses are excluded and the denominator is displayed. Missing values are distinct from zero. An empty chart bucket has zero requests/tokens and an unavailable error rate, since its denominator is empty. Breakdowns count the logged target/provider only; missing fields form an explicit unavailable group.
 
 Details render only recorded metadata/errors/trace. The Balanced sample `mock-req-0003` contains an explicitly authored fallback trace; other records do not inherit routes from combo membership. Internal row keys never replace absent request IDs. Prompt/response text is mounted only after reveal, rendered as plain text, and reset to hidden when closing/reopening a drawer. This UI control is not an authorization or encryption boundary: these fixtures ship in the client bundle. A real integration needs server-side access controls and a verified log contract in Plan 9.
+
+## Local Settings and Preferences
+
+The sidebar Settings link opens `/settings`; tabs lead to appearance, capabilities and the existing connection form. Persian RTL and the dark theme are the supported choices in this version, as specified by the product document. They are shown as read-only instead of offering an inactive language or light-theme switch. Standard/large text changes the root text size (16/18px); reduced motion disables animations/transitions and smooth chat scrolling. The operating system's reduced-motion preference is also respected.
+
+Applied preferences are stored under `omnidesk.preferences.v1`. Reads validate the version, enums, booleans and nested generation parameters; writes whitelist supported fields. The system-prompt default is ordinary browser-local text, not a secret store. API keys remain disabled masked placeholders in the connection form; no actual credential is accepted or persisted. Unreadable preferences preserve the old value and allow session-only changes; quota failures keep the applied settings usable and offer a retry.
+
+All preference sections share one in-memory draft. Switching routes retains it; save validates and applies the whole draft, cancel restores the applied values. Unapplied changes do not change the sidebar, appearance, composer or conversation defaults. Reload/closing the tab discards drafts and invokes the browser's unsaved-change guard when supported. Connection drafts are retained separately and saved/cancelled independently. Reset confirmation replaces only the preference draft; applying it still requires Save and never clears conversations, prompts, favorites, combos or connection settings.
+
+New conversations take a copy of the saved generation defaults and the available saved default target. A missing/unavailable target falls back to Sonnet Demo; auto selection also uses Sonnet Demo. An unavailable saved target must be corrected or changed to auto before saving other preference edits. Explicit model/combo actions choose that target and still copy the generation defaults. Prompt-library actions use the saved defaults. Existing conversations, parameters, selected targets, drafts and active streams are preserved. A fresh browser workspace also uses its saved defaults; loaded conversations retain their own parameters. Reusing an empty conversation is allowed only when its target and parameters match the saved defaults.
+
+The capability-label switch affects model **cards**; details, comparison and filtering remain available. The attachment switch hides only the mock add-attachment control and prevents new selections; existing metadata chips remain removable. These display preferences never declare real tool/image/audio/file support or change model capabilities. No new dependencies or real Gateway calls were introduced.
 
 ## Mock Providers and Models
 
@@ -99,7 +137,7 @@ Only the display name and validated base URL are saved under `omnidesk.gateway-s
 
 Connection tests use the **saved** configuration. Unsaved edits disable testing. Saving clears previous simulated results; cancel aborts a pending test and discards stale completion. Reload retains the name/URL but resets status to unchecked. Read failures preserve old storage and use session-only settings; write failures are visible and can be retried by saving again. Gateway settings have a separate storage key so the Plan 3 conversation schema is unchanged.
 
-`lib/types/gateway.ts` defines internal UI types, not a verified OmniRoute API contract. Before real integration, verify the installed gateway version and supported endpoints. Keep future credentials in server-only environment variables, never `NEXT_PUBLIC_*` variables.
+`lib/types/gateway.ts` defines internal UI types. The versioned evidence is in `lib/integration/omniroute-evidence.ts`; it is a point-in-time review, not automatic runtime discovery. Real mode is deliberately unavailable in `createWorkspaceAdapters` until a server transport, credential configuration and feature-specific mappings are implemented. Keep future credentials server-only, never in `NEXT_PUBLIC_*` variables.
 
 ## Structure
 
@@ -115,7 +153,10 @@ app/                     Root layout, styles, metadata, routes
       providers/         Read-only provider catalog
       models/            Model catalog, filters, favorites and comparison
       combos/            Combo cards, details, local prototype editor
-    settings/connection/ Mock connection settings form
+    settings/            Workspace name and new-conversation defaults
+      appearance/        Text size, reduced motion, supported theme
+      capabilities/      UI visibility and read-only mock capabilities
+      connection/        Independent Mock connection settings form
 components/layout/       Application shell and navigation
 components/ui/           Shared modal, copy button, and status badge
 features/chat/           Chat state, composer, picker, messages, details, styles
@@ -126,15 +167,33 @@ features/gateway/        Shared Gateway state, overview, connection form, test c
 features/catalog/        Catalog loading, lists, filters, details, comparison
 features/combos/         Local combo state/editor, member lists, educational route preview
 features/observability/  Analytics/log views, shared filters, details and loading states
+features/settings/       Shared preferences, controlled forms and settings navigation
 lib/adapters/mock/       Typed fixtures and abortable mock stream
+lib/adapters/index.ts    Typed service composition; feature-specific chat activation
+lib/adapters/gateway-chat.ts  Same-origin real chat client transport
+lib/server/omniroute.ts  Server-only configuration, validation and upstream transport
+app/api/chat/           Local model-list and normalized streaming BFF
+lib/adapters/prototype.ts  Separate sample seeds and educational route preview port
+lib/adapters/errors.ts   Fixed UI-safe adapter error messages
 lib/adapters/local-workspace.ts  Validated browser storage boundary
 lib/adapters/local-gateway.ts    Non-secret connection preferences only
 lib/adapters/local-model-favorites.ts  Model favorite IDs only
 lib/adapters/local-combos.ts  Validated local combo overrides only
+lib/adapters/local-preferences.ts  Validated, whitelisted local UI preferences
 lib/adapters/            UI data boundary and unconfigured gateway state
 lib/types/               Internal domain types
 lib/navigation.ts        Available and planned navigation
 lib/observability-utils.ts  Time windows, filtering, aggregation, buckets and breakdowns
+lib/preferences.ts       Default preferences and draft validation
+lib/generation.ts        Shared generation parameter defaults/validation
+lib/types/adapters.ts    Application ports with separate demo controls
+lib/types/gateway-read.ts  Proposed complete-usage and paginated-request contracts
+lib/integration/         Version-pinned evidence and feature capability map
+docs/omniroute-integration.md  Source/runtime verification and activation contract
+scripts/check-adapters.mjs  Import/network boundary and contract acceptance checks
+playwright.config.ts     Isolated production browser-test server and two projects
+tests/e2e/               Route/dialog accessibility, workflows and responsive tests
+docs/qa-report.md        Plan 10 results, fixes, performance notes and remaining work
 ```
 
 ## Manual acceptance checks
@@ -182,5 +241,16 @@ lib/observability-utils.ts  Time windows, filtering, aggregation, buckets and br
 - Reveal/hide sample prompt/response, close/reopen and switch records; verify payload is always initially hidden, keyboard focus is contained/restored, and Escape/backdrop work.
 - Simulate loading/error/empty/unavailable, change scenarios rapidly and navigate away during a load; verify no stale data or fabricated zero KPIs.
 - Check analytics, log table scrolling, chart value tables, pagination and detail drawer at 320/390/768/1024/1440px; verify no body overflow or external/network mutation calls.
+- Settings: validate blank/long workspace names, empty/invalid temperature/token values and unavailable targets; verify errors do not save or apply values.
+- Change drafts across general/appearance/capabilities/connection and other routes; verify retention, independent connection save/cancel and no appearance/default changes before saving.
+- Save name, text size, reduced motion and capability controls; verify visible effects, reload persistence and explicitly read-only dark/Persian choices.
+- Start new chats from the toolbar, sidebar, prompts and explicit model/combo actions; verify copied defaults, explicit target choice, preservation of older drafts/parameters and no changes to an active stream.
+- Seed preferences in a fresh workspace and with a removed/unavailable target; verify initial defaults, documented fallback and correction before save.
+- Hide attachment controls with existing chips and remove a chip; hide model-card badges while keeping detail/comparison/filter data available.
+- Cancel/confirm reset, inspect draft-only behavior, save and verify conversations and connection data are untouched; check focus containment, Escape and restoration.
+- Exercise corrupted preferences and quota failures/retry; verify old unreadable data is preserved and session-only applied settings stay usable.
+- Check standard/large text across settings, chat, catalog, analytics and logs at 320–1440px; verify no horizontal/body overflow or external/mutation network requests.
+- Run `npm run check:adapters` and `npm run check:gateway`; verify UI calls only application ports, full management activation stays gated, and Mock/real cancellation and error boundaries remain intact.
+- Check the versioned integration evidence against the installed/served OpenAPI before future wiring; distinguish liveness/model-list success from management permission and inference readiness.
 
-Plan 8 will complete Settings & Preferences (general, defaults, appearance and capabilities) with local validation and save/cancel behavior. Continue only after review of Plan 7.
+Plans 0–10 cover the completed Mock prototype, integration readiness review and final QA. The subsequent [real text chat integration](docs/live-chat.md) is now available through explicit server configuration. Management, analytics and logs remain Mock; testing does not grant gateway permissions.

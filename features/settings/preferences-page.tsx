@@ -29,10 +29,11 @@ function Card({
 
 function GeneralFields() {
   const { draft, changeDraft, errors } = usePreferences();
-  const { targets, catalogStatus, combosReady } = useChat();
+  const { targets, catalogStatus, combosReady, mode } = useChat();
   const choicesReady = catalogStatus === "ready" && combosReady;
   const selectedMissing =
-    choicesReady && draft.defaultTargetId &&
+    choicesReady &&
+    draft.defaultTargetId &&
     !targets.some((target) => target.id === draft.defaultTargetId);
   const generation = draft.generation;
   function updateGeneration(key: keyof typeof generation, value: string) {
@@ -68,6 +69,7 @@ function GeneralFields() {
           زبان رابط
           <select
             value={draft.language}
+            aria-label="زبان رابط"
             disabled
             aria-describedby="language-hint"
           >
@@ -86,6 +88,7 @@ function GeneralFields() {
           مدل یا کامبوی پیش‌فرض
           <select
             value={draft.defaultTargetId}
+            aria-label="مدل یا کامبوی پیش‌فرض"
             disabled={!choicesReady}
             onChange={(event) =>
               changeDraft({ ...draft, defaultTargetId: event.target.value })
@@ -93,8 +96,14 @@ function GeneralFields() {
             aria-invalid={!!errors.defaultTargetId}
             aria-describedby="default-target-hint"
           >
-            <option value="">انتخاب خودکار · Sonnet Demo (Mock)</option>
-            {!choicesReady && draft.defaultTargetId && <option value={draft.defaultTargetId}>در حال آماده‌سازی…</option>}
+            <option value="">
+              {mode === "gateway"
+                ? "انتخاب خودکار · اولین هدف درگاه"
+                : "انتخاب خودکار · Sonnet Demo (Mock)"}
+            </option>
+            {!choicesReady && draft.defaultTargetId && (
+              <option value={draft.defaultTargetId}>در حال آماده‌سازی…</option>
+            )}
             {selectedMissing && (
               <option value={draft.defaultTargetId} disabled>
                 {draft.defaultTargetId} · در فهرست نیست
@@ -126,6 +135,7 @@ function GeneralFields() {
             <input
               type="number"
               min="0"
+              aria-label="Temperature"
               max="2"
               step="any"
               dir="ltr"
@@ -146,6 +156,7 @@ function GeneralFields() {
             <input
               type="number"
               min="64"
+              aria-label="سقف توکن"
               max="8192"
               step="1"
               dir="ltr"
@@ -178,7 +189,10 @@ function GeneralFields() {
         </label>
         <p className="field-hint" id="preference-prompt-hint">
           حداکثر ۴۰۰۰ نویسه. این متن در مرورگر ذخیره می‌شود؛ محل نگهداری کلید یا
-          رمز نیست. پارامترها پاسخ از پیش آمادهٔ Mock را تغییر نمی‌دهند.
+          رمز نیست.{" "}
+          {mode === "gateway"
+            ? "پارامترها در چت واقعی همراه پیام ارسال می‌شوند."
+            : "پارامترها پاسخ از پیش آمادهٔ Mock را تغییر نمی‌دهند."}
         </p>
         {errors.systemPrompt && (
           <p className="inline-error">{errors.systemPrompt}</p>
@@ -198,7 +212,12 @@ function AppearanceFields() {
       >
         <label className="management-field">
           پوسته
-          <select value={draft.theme} disabled aria-describedby="theme-hint">
+          <select
+            value={draft.theme}
+            aria-label="پوسته"
+            disabled
+            aria-describedby="theme-hint"
+          >
             <option value="dark">تیره</option>
           </select>
         </label>
@@ -210,6 +229,7 @@ function AppearanceFields() {
           اندازهٔ متن
           <select
             value={draft.textSize}
+            aria-label="اندازهٔ متن"
             onChange={(event) =>
               changeDraft({
                 ...draft,
@@ -225,6 +245,7 @@ function AppearanceFields() {
           <input
             type="checkbox"
             checked={draft.reduceMotion}
+            aria-label="کاهش حرکت‌ها"
             onChange={(event) =>
               changeDraft({ ...draft, reduceMotion: event.target.checked })
             }
@@ -264,6 +285,7 @@ function CapabilityFields() {
           <input
             type="checkbox"
             checked={draft.showModelCapabilities}
+            aria-label="نمایش برچسب قابلیت روی کارت مدل‌ها"
             onChange={(event) =>
               changeDraft({
                 ...draft,
@@ -282,6 +304,7 @@ function CapabilityFields() {
           <input
             type="checkbox"
             checked={draft.showMockAttachments}
+            aria-label="نمایش کنترل پیوست نمایشی در چت"
             onChange={(event) =>
               changeDraft({
                 ...draft,

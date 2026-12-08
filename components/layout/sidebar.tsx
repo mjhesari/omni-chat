@@ -91,7 +91,9 @@ export function Sidebar({
   onClose,
   onHelp,
 }: SidebarProps) {
-  const { newConversation } = useChat();
+  const { newConversation, mode, catalogStatus } = useChat();
+  const gatewayName =
+    mode === "gateway" ? "OmniRoute" : connection.safeDisplayName;
   const { preferences } = usePreferences();
   return (
     <div
@@ -182,28 +184,45 @@ export function Sidebar({
       </nav>
       <div className="sidebar-bottom">
         <Link
-          href="/gateway"
+          href={mode === "gateway" ? "/chat" : "/gateway"}
           className="gateway-card"
           onClick={onClose}
-          aria-label={`${connection.safeDisplayName}، نمای کلی وضعیت آزمایشی Gateway`}
         >
+          {collapsed && (
+            <span className="sr-only">
+              {gatewayName} ·{" "}
+              {mode === "gateway" ? "چت واقعی" : "وضعیت نمایشی، نمای کلی درگاه"}
+            </span>
+          )}
           <div className="gateway-card-title">
             <Network size={17} aria-hidden="true" />
-            <span dir="ltr">{connection.safeDisplayName}</span>
+            <span dir="ltr">{gatewayName}</span>
           </div>
-          <StatusBadge
-            status={connection.connectionStatus}
-            mock={connection.source === "mock"}
-            checked={Boolean(connection.lastCheckedAt)}
-          />
+          {mode === "gateway" ? (
+            <span className="status-badge" role="status">
+              {catalogStatus === "ready"
+                ? "فهرست دریافت شد"
+                : catalogStatus === "error"
+                  ? "فهرست در دسترس نیست"
+                  : "دریافت فهرست…"}
+            </span>
+          ) : (
+            <StatusBadge
+              status={connection.connectionStatus}
+              mock={connection.source === "mock"}
+              checked={Boolean(connection.lastCheckedAt)}
+            />
+          )}
           <p>
-            {connection.baseUrl
-              ? "وضعیت آزمایشی؛ اتصال واقعی تأیید نشده"
-              : "اتصال به درگاه هنوز تنظیم نشده است."}
+            {mode === "gateway"
+              ? "چت واقعی؛ صفحات مدیریت نمونه‌اند."
+              : connection.baseUrl
+                ? "وضعیت آزمایشی؛ اتصال واقعی تأیید نشده"
+                : "اتصال به درگاه هنوز تنظیم نشده است."}
           </p>
           {collapsed && (
             <span className="nav-tooltip" aria-hidden="true">
-              {connection.safeDisplayName} · وضعیت نمایشی
+              {gatewayName} · {mode === "gateway" ? "چت واقعی" : "وضعیت نمایشی"}
             </span>
           )}
         </Link>

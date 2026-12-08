@@ -10,7 +10,7 @@ import {
   CatalogState,
   CatalogStatus,
 } from "@/features/catalog/catalog-common";
-import { comboStrategyLabel } from "@/lib/adapters/mock/combo-data";
+import { comboStrategyLabel } from "@/lib/combo-utils";
 import { normalizeSearch } from "@/lib/workspace-utils";
 import { ComboMembers } from "./combo-members";
 import { ComboDetail } from "./combo-detail";
@@ -26,6 +26,7 @@ export function CombosPage() {
     streaming,
     catalogStatus,
     startWithTarget,
+    mode,
   } = useChat();
   const catalog = useCatalog();
   const router = useRouter();
@@ -296,6 +297,7 @@ export function CombosPage() {
                     type="button"
                     className="primary-button"
                     disabled={
+                      mode === "gateway" ||
                       combo.status !== "available" ||
                       streaming ||
                       catalogStatus !== "ready" ||
@@ -306,7 +308,7 @@ export function CombosPage() {
                     }}
                   >
                     <MessageSquare size={15} aria-hidden="true" />
-                    استفاده در چت
+                    {mode === "gateway" ? "نمونه؛ چت غیرفعال" : "استفاده در چت"}
                   </button>
                 </div>
               </article>

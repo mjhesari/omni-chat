@@ -29,7 +29,7 @@ export interface RequestRecord {
   payload?: { prompt?: string; response?: string };
 }
 export interface ObservabilitySnapshot {
-  source: "mock";
+  source: "mock" | "gateway";
   asOf: string;
   coverageStart: string;
   availability: "available" | "unavailable";

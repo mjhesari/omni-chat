@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GenerationParameters } from "@/lib/types/chat";
-import { createInitialConversations } from "@/lib/adapters/mock/chat-data";
-import { createInitialPrompts } from "@/lib/adapters/mock/prompt-data";
+import { prototypeWorkspace } from "@/lib/adapters/prototype";
+import { createEmptyConversation } from "@/lib/conversation";
 import {
   readLocalWorkspace,
   saveLocalWorkspace,
@@ -13,11 +13,28 @@ import {
 export function useWorkspaceStorage(
   initialDefaults: { targetId: string; parameters: GenerationParameters },
   defaultsReady: boolean,
+  mode: "mock" | "gateway" = "mock",
 ) {
-  const [conversations, setConversations] = useState(
-    createInitialConversations,
+  const key =
+    mode === "gateway"
+      ? "omnidesk.gateway-workspace.v1"
+      : "omnidesk.workspace.v1";
+  const seed = useCallback(
+    () =>
+      mode === "gateway"
+        ? [
+            createEmptyConversation(
+              "initial",
+              new Date().toISOString(),
+              initialDefaults.targetId,
+              initialDefaults.parameters,
+            ),
+          ]
+        : prototypeWorkspace.seedConversations(),
+    [mode, initialDefaults],
   );
-  const [prompts, setPrompts] = useState(createInitialPrompts);
+  const [conversations, setConversations] = useState(seed);
+  const [prompts, setPrompts] = useState(prototypeWorkspace.seedPrompts);
   const [activeId, setActiveId] = useState("initial");
   const [storageReady, setStorageReady] = useState(false);
   const [storageBlocked, setStorageBlocked] = useState(false);
@@ -31,14 +48,14 @@ export function useWorkspaceStorage(
       if (cancelled) return;
       initialized.current = true;
       try {
-        const saved = readLocalWorkspace();
+        const saved = readLocalWorkspace(key);
         if (saved) {
           setConversations(saved.conversations);
           setPrompts(saved.prompts);
           setActiveId(saved.activeId);
         } else {
           setConversations(
-            createInitialConversations().map((conversation) =>
+            seed().map((conversation) =>
               conversation.id === "initial"
                 ? {
                     ...conversation,
@@ -60,7 +77,7 @@ export function useWorkspaceStorage(
     return () => {
       cancelled = true;
     };
-  }, [defaultsReady, initialDefaults]);
+  }, [defaultsReady, initialDefaults, key, seed]);
 
   useEffect(() => {
     if (!storageReady || storageBlocked) return;
@@ -72,7 +89,7 @@ export function useWorkspaceStorage(
     };
     function save() {
       try {
-        saveLocalWorkspace(snapshot);
+        saveLocalWorkspace(snapshot, key);
         setStorageError("");
       } catch {
         setStorageError(
@@ -86,12 +103,12 @@ export function useWorkspaceStorage(
       clearTimeout(timer);
       window.removeEventListener("pagehide", save);
     };
-  }, [storageReady, storageBlocked, conversations, activeId, prompts]);
+  }, [storageReady, storageBlocked, conversations, activeId, prompts, key]);
 
   function retryStorage() {
     if (storageBlocked) return;
     try {
-      saveLocalWorkspace({ version: 1, conversations, activeId, prompts });
+      saveLocalWorkspace({ version: 1, conversations, activeId, prompts }, key);
       setStorageError("");
     } catch {
       setStorageError(

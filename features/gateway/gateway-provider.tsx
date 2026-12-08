@@ -14,7 +14,7 @@ import {
   readGatewaySettings,
   saveGatewaySettings,
 } from "@/lib/adapters/local-gateway";
-import { mockGatewayAdapter } from "@/lib/adapters/mock/gateway";
+import { workspaceAdapters } from "@/lib/adapters";
 import type {
   GatewayConnection,
   GatewayOverview,
@@ -117,10 +117,10 @@ function useGatewayState() {
     });
     setOverview(null);
     try {
-      const result = await mockGatewayAdapter.checkConnection(
+      const result = await workspaceAdapters.gateway.checkConnection(
         settings,
-        scenario,
         controller.signal,
+        { scenario },
       );
       if (running.current !== controller || controller.signal.aborted) return;
       setConnection({

@@ -10,7 +10,7 @@ import {
   Plus,
   Sparkles,
 } from "lucide-react";
-import { promptStarters } from "@/lib/adapters/mock/chat-data";
+import { promptStarters } from "@/lib/chat-starters";
 import { useChat } from "./chat-provider";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
@@ -22,8 +22,18 @@ import { usePreferences } from "@/features/settings/preferences-provider";
 const starterIcons = [Lightbulb, Code2, Blocks];
 
 export function ChatWorkspace() {
-  const { active, streaming, setDraft, newConversation, target, storageReady } =
-    useChat();
+  const {
+    active,
+    streaming,
+    setDraft,
+    newConversation,
+    target,
+    storageReady,
+    mode,
+    catalogStatus,
+    catalogError,
+    retryCatalog,
+  } = useChat();
   const { preferences } = usePreferences();
   const scrollArea = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
@@ -55,11 +65,16 @@ export function ChatWorkspace() {
 
   return (
     <div className="chat-workspace">
+      {!empty && <h1 className="sr-only">{active.title}</h1>}
       <div className="chat-toolbar">
         <div className="target-controls">
           <ModelPicker />
           <span className="chat-mode-label">
-            {target?.kind === "combo" ? "کامبوی نمونه" : "مدل نمونه"}
+            {mode === "gateway"
+              ? "درگاه واقعی"
+              : target?.kind === "combo"
+                ? "کامبوی نمونه"
+                : "مدل نمونه"}
           </span>
         </div>
         <div className="chat-toolbar-actions">
@@ -81,6 +96,24 @@ export function ChatWorkspace() {
           <ChatDetails />
         </div>
       </div>
+      {catalogStatus === "error" && (
+        <div className="storage-notice" role="alert">
+          <p>{catalogError}</p>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={retryCatalog}
+          >
+            تلاش دوباره
+          </button>
+        </div>
+      )}
+      {mode === "gateway" && catalogStatus === "ready" && !target && (
+        <p className="field-hint" role="status">
+          مدل این گفتگو در فهرست فعلی نیست؛ یک مدل یا کامبوی درگاه را انتخاب
+          کنید.
+        </p>
+      )}
       <div
         ref={scrollArea}
         className="chat-scroll-area"
@@ -131,7 +164,9 @@ export function ChatWorkspace() {
             </div>
             <div className="mock-welcome-note">
               <Sparkles size={15} aria-hidden="true" />
-              نسخهٔ آزمایشی چت · پاسخ‌ها از پیش آماده هستند.
+              {mode === "gateway"
+                ? "چت واقعی · با ارسال، متن گفتگو به OmniRoute فرستاده می‌شود."
+                : "نسخهٔ آزمایشی چت · پاسخ‌ها از پیش آماده هستند."}
             </div>
           </section>
         ) : (

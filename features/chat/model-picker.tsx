@@ -24,6 +24,8 @@ export function ModelPicker() {
     catalogStatus,
     retryCatalog,
     storageReady,
+    mode,
+    catalogError,
   } = useChat();
   const dialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -106,7 +108,11 @@ export function ModelPicker() {
           <div className="picker-heading">
             <div>
               <h2 id="model-picker-title">مدل یا کامبوی شما</h2>
-              <p>فهرست نمونه · Mock</p>
+              <p>
+                {mode === "gateway"
+                  ? "فهرست دریافت‌شده از OmniRoute"
+                  : "فهرست نمونه · Mock"}
+              </p>
             </div>
             <button
               type="button"
@@ -129,19 +135,33 @@ export function ModelPicker() {
           </label>
           <div
             className="picker-results"
-            role="listbox"
-            aria-label="مدل‌ها و کامبوهای نمونه"
+            role={
+              catalogStatus === "ready" && filtered.length > 0
+                ? "listbox"
+                : "region"
+            }
+            aria-label={
+              mode === "gateway"
+                ? "مدل‌ها و کامبوهای درگاه"
+                : "مدل‌ها و کامبوهای نمونه"
+            }
             aria-busy={catalogStatus === "loading"}
           >
             {catalogStatus === "loading" && (
               <div className="picker-state" role="status">
                 <LoaderCircle size={21} className="spin" aria-hidden="true" />
-                در حال بارگذاری مدل‌های نمونه…
+                {mode === "gateway"
+                  ? "در حال دریافت مدل‌های درگاه…"
+                  : "در حال بارگذاری مدل‌های نمونه…"}
               </div>
             )}
             {catalogStatus === "error" && (
               <div className="picker-state">
-                <p role="alert">دریافت فهرست نمونه ناموفق بود.</p>
+                <p role="alert">
+                  {mode === "gateway"
+                    ? catalogError
+                    : "دریافت فهرست نمونه ناموفق بود."}
+                </p>
                 <button
                   type="button"
                   className="secondary-button"
@@ -152,7 +172,7 @@ export function ModelPicker() {
               </div>
             )}
             {catalogStatus === "ready" && filtered.length === 0 && (
-              <div className="picker-state">
+              <div className="picker-state" role="status">
                 مدل یا کامبویی با این عبارت پیدا نشد.
               </div>
             )}
@@ -221,7 +241,9 @@ export function ModelPicker() {
               ))}
           </div>
           <p className="picker-footnote">
-            این فهرست از درگاه دریافت نشده و نشان‌دهندهٔ مدل‌های واقعی شما نیست.
+            {mode === "gateway"
+              ? "شناسه‌ها از درگاه دریافت شده‌اند؛ فهرست‌شدن به‌تنهایی موفقیت تولید پاسخ را تضمین نمی‌کند."
+              : "این فهرست از درگاه دریافت نشده و نشان‌دهندهٔ مدل‌های واقعی شما نیست."}
           </p>
         </div>
       </Modal>

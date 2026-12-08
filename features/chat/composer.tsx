@@ -22,6 +22,7 @@ export function Composer() {
     setDraft,
     setAttachments,
     storageReady,
+    mode,
   } = useChat();
   const { preferences } = usePreferences();
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -56,7 +57,13 @@ export function Composer() {
   function attach(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!preferences.showMockAttachments || !storageReady || streaming) return;
+    if (
+      mode === "gateway" ||
+      !preferences.showMockAttachments ||
+      !storageReady ||
+      streaming
+    )
+      return;
     if (files.length + active.attachments.length > 3) {
       setAttachmentError("حداکثر ۳ پیوست نمایشی انتخاب کنید.");
       return;
@@ -126,7 +133,7 @@ export function Composer() {
         />
         <div className="composer-controls">
           <div className="composer-tools">
-            {preferences.showMockAttachments && (
+            {mode === "mock" && preferences.showMockAttachments && (
               <button
                 type="button"
                 className="icon-button"
@@ -138,17 +145,27 @@ export function Composer() {
                 <Paperclip size={19} aria-hidden="true" />
               </button>
             )}
-            <input
-              ref={fileInput}
-              type="file"
-              className="sr-only"
-              tabIndex={-1}
-              aria-label="انتخاب فایل نمایشی"
-              multiple
-              onChange={attach}
-            />
+            {mode === "mock" && (
+              <input
+                ref={fileInput}
+                type="file"
+                className="sr-only"
+                tabIndex={-1}
+                aria-label="انتخاب فایل نمایشی"
+                multiple
+                onChange={attach}
+              />
+            )}
             <span className="composer-mock-label">
-              پاسخ آزمایشی <span dir="ltr">Mock</span>
+              {mode === "gateway" ? (
+                <>
+                  چت واقعی <span dir="ltr">OmniRoute</span>
+                </>
+              ) : (
+                <>
+                  پاسخ آزمایشی <span dir="ltr">Mock</span>
+                </>
+              )}
             </span>
           </div>
           {streaming ? (
@@ -185,13 +202,20 @@ export function Composer() {
       )}
       <p id="composer-hint" className="composer-hint">
         {catalogStatus === "loading" ? (
-          "در حال آماده‌سازی مدل‌های نمونه…"
+          mode === "gateway" ? (
+            "در حال دریافت مدل‌های درگاه…"
+          ) : (
+            "در حال آماده‌سازی مدل‌های نمونه…"
+          )
         ) : catalogStatus === "error" ? (
           "فهرست مدل‌ها آماده نیست؛ از انتخاب مدل دوباره تلاش کنید."
         ) : (
           <>
             Enter برای ارسال <span aria-hidden="true">·</span> Shift+Enter برای
-            خط جدید <span aria-hidden="true">·</span> اتصال واقعی برقرار نیست.
+            خط جدید <span aria-hidden="true">·</span>{" "}
+            {mode === "gateway"
+              ? "ارسال فقط متن؛ فایل پشتیبانی نمی‌شود."
+              : "اتصال واقعی برقرار نیست."}
           </>
         )}
       </p>

@@ -225,7 +225,7 @@
   border-style: solid;
   background: #101624;
 }
-.catalog-loading {
+.catalog-loading > svg {
   animation: catalog-pulse 1.4s ease-in-out infinite alternate;
 }
 .catalog-detail-drawer {
@@ -841,7 +841,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .catalog-loading {
+  .catalog-loading > svg {
     animation: none;
   }
 }

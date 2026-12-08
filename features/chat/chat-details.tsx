@@ -17,6 +17,7 @@ export function ChatDetails() {
     setScenario,
     setParameters,
     storageReady,
+    mode,
   } = useChat();
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(active.parameters);
@@ -62,7 +63,10 @@ export function ChatDetails() {
         <div className="picker-heading">
           <div>
             <h2 id="chat-details-title">جزئیات گفتگو</h2>
-            <p>تنظیمات فقط برای همین گفتگو · Mock</p>
+            <p>
+              تنظیمات فقط برای همین گفتگو ·{" "}
+              {mode === "gateway" ? "OmniRoute" : "Mock"}
+            </p>
           </div>
           <button
             type="button"
@@ -82,7 +86,8 @@ export function ChatDetails() {
             <div>
               <dt>نوع</dt>
               <dd>
-                {target?.kind === "combo" ? "کامبو · نمونه" : "مدل · نمونه"}
+                {target?.kind === "combo" ? "کامبو" : "مدل"}
+                {mode === "mock" ? " · نمونه" : " · درگاه"}
               </dd>
             </div>
             {target?.kind === "combo" && (
@@ -115,7 +120,7 @@ export function ChatDetails() {
               <dd>در دسترس نیست</dd>
             </div>
           </dl>
-          {target?.kind === "combo" && (
+          {mode === "mock" && target?.kind === "combo" && (
             <p className="field-hint">
               انتخاب کامبو فقط پاسخ Mock می‌سازد؛ مسیریابی و fallback واقعی در
               چت اجرا نمی‌شوند.
@@ -124,8 +129,9 @@ export function ChatDetails() {
           <form onSubmit={save} className="generation-form" noValidate>
             <p className="form-section-title">پارامترهای تولید</p>
             <p className="field-hint">
-              در این نسخه ذخیره می‌شوند؛ پاسخ Mock از پیش آماده است و با این
-              پارامترها تغییر نمی‌کند.
+              {mode === "gateway"
+                ? "پارامترها همراه متن به درگاه ارسال می‌شوند؛ پشتیبانی هر پارامتر به مدل بستگی دارد."
+                : "در این نسخه ذخیره می‌شوند؛ پاسخ Mock از پیش آماده است و با این پارامترها تغییر نمی‌کند."}
             </p>
             <div className="parameter-grid">
               <label>
@@ -179,22 +185,27 @@ export function ChatDetails() {
                 placeholder="راهنمای رفتار دستیار…"
               />
             </label>
-            <label>
-              آزمایش حالت پاسخ بعدی
-              <select
-                value={nextScenario}
-                onChange={(event) =>
-                  setNextScenario(event.target.value as MockScenario)
-                }
-              >
-                <option value="normal">پاسخ عادی آزمایشی</option>
-                <option value="error">شبیه‌سازی خطا</option>
-                <option value="empty">شبیه‌سازی پاسخ خالی</option>
-              </select>
-            </label>
-            <p className="field-hint">
-              حالت آزمایش فقط یک بار اجرا می‌شود؛ تلاش دوباره پاسخ عادی می‌سازد.
-            </p>
+            {mode === "mock" && (
+              <>
+                <label>
+                  آزمایش حالت پاسخ بعدی
+                  <select
+                    value={nextScenario}
+                    onChange={(event) =>
+                      setNextScenario(event.target.value as MockScenario)
+                    }
+                  >
+                    <option value="normal">پاسخ عادی آزمایشی</option>
+                    <option value="error">شبیه‌سازی خطا</option>
+                    <option value="empty">شبیه‌سازی پاسخ خالی</option>
+                  </select>
+                </label>
+                <p className="field-hint">
+                  حالت آزمایش فقط یک بار اجرا می‌شود؛ تلاش دوباره پاسخ عادی
+                  می‌سازد.
+                </p>
+              </>
+            )}
             {error && (
               <p className="inline-error" role="alert">
                 {error}

@@ -15,7 +15,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const helpDialog = useRef<HTMLDialogElement>(null);
   const { connection } = useGateway();
   const preferencesState = usePreferences();
-  const { active, storageError, storageBlocked, retryStorage } = useChat();
+  const { active, storageError, storageBlocked, retryStorage, mode } =
+    useChat();
   const pathname = usePathname();
   const pageTitle =
     pathname === "/chats"
@@ -92,7 +93,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="topbar-end">
-            <span className="prototype-badge">نسخهٔ آزمایشی · Mock</span>
+            <span className="prototype-badge">
+              {mode === "gateway"
+                ? pathname === "/chat"
+                  ? "چت واقعی · OmniRoute"
+                  : "چت واقعی · سایر بخش‌ها Mock"
+                : "نسخهٔ آزمایشی · Mock"}
+            </span>
             <span className="topbar-divider" aria-hidden="true" />
             <button
               type="button"
@@ -176,8 +183,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </p>
         <h2 id="about-title">اولین قدم، یک فضای آشنا</h2>
         <p>
-          این نسخه، محیط چت آزمایشی OmniDesk است. پاسخ‌ها از پیش آماده شده‌اند و
-          توسط مدل واقعی تولید نمی‌شوند.
+          {mode === "gateway"
+            ? "چت متنی به OmniRoute متصل است. با ارسال پیام، تاریخچهٔ متنی همین گفتگو برای تولید پاسخ به درگاه فرستاده می‌شود."
+            : "این نسخه، محیط چت آزمایشی OmniDesk است. پاسخ‌ها از پیش آماده شده‌اند و توسط مدل واقعی تولید نمی‌شوند."}
         </p>
         <ul>
           <li>
@@ -193,8 +201,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             داده می‌شوند.
           </li>
           <li>
-            هیچ اتصالی به OmniRoute برقرار نشده است. تحلیل مصرف و گزارش
-            درخواست‌ها فقط دادهٔ نمونهٔ Mock را نمایش می‌دهند.
+            {mode === "gateway"
+              ? "فقط چت و فهرست انتخاب مدل واقعی‌اند. تحلیل مصرف، گزارش درخواست‌ها و صفحات مدیریت همچنان دادهٔ نمونهٔ Mock را نمایش می‌دهند."
+              : "هیچ اتصالی به OmniRoute برقرار نشده است. تحلیل مصرف و گزارش درخواست‌ها فقط دادهٔ نمونهٔ Mock را نمایش می‌دهند."}
           </li>
         </ul>
         <button

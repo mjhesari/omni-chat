@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:adapters": "node scripts/check-adapters.mjs",
+    "check:gateway": "node scripts/check-gateway.mjs",
+    "test:gateway": "playwright test --config playwright.gateway.config.ts",
+    "test:ui": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "5.3.1",
@@ -20,6 +24,8 @@
     "remark-gfm": "4.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",

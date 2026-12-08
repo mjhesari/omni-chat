@@ -33,6 +33,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
     streaming,
     catalogStatus,
     startWithTarget,
+    mode,
   } = useChat();
   const [query, setQuery] = useState("");
   const [providerFilter, setProviderFilter] = useState(initialProvider);
@@ -369,7 +370,7 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                       <button
                         type="button"
                         className="secondary-button"
-                        disabled={!canStart}
+                        disabled={mode === "gateway" || !canStart}
                         title={
                           streaming
                             ? "ابتدا پاسخ جاری را متوقف کنید"
@@ -382,7 +383,9 @@ function ModelsCatalog({ initialProvider }: { initialProvider: string }) {
                         }}
                       >
                         <MessageSquare size={15} aria-hidden="true" />
-                        استفاده در چت
+                        {mode === "gateway"
+                          ? "نمونه؛ چت غیرفعال"
+                          : "استفاده در چت"}
                       </button>
                     </div>
                   </div>

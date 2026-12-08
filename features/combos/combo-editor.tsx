@@ -5,7 +5,7 @@ import { Blocks, ChevronDown, ChevronUp, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useChat } from "@/features/chat/chat-provider";
 import { CatalogStatus } from "@/features/catalog/catalog-common";
-import { comboStrategyLabels } from "@/lib/adapters/mock/combo-data";
+import { comboStrategyLabels } from "@/lib/combo-utils";
 import type { CatalogModel, CatalogProvider } from "@/lib/types/catalog";
 import type { ComboDraft, ComboErrors, ComboRecord } from "@/lib/types/combo";
 
