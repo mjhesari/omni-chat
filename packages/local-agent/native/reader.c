@@ -24,6 +24,7 @@ static void json(const char *s) {
  }putchar('"');
 }
 int main(int argc,char **argv) {
+ if(argc==2&&!strcmp(argv[1],"--check"))return 0;
  if(argc==3&&!strcmp(argv[1],"--lock")){
   int lock=open(argv[2],O_RDWR|O_CREAT|O_NOFOLLOW,0600);struct stat st;
   if(lock<0||fstat(lock,&st)<0||!S_ISREG(st.st_mode)||st.st_nlink!=1||st.st_uid!=getuid()||(st.st_mode&0777)!=0600||flock(lock,LOCK_EX|LOCK_NB)<0)exit(20);

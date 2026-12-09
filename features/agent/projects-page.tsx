@@ -22,6 +22,7 @@ import { agentAdapter } from "@/lib/adapters/agent";
 import { useI18n } from "@/lib/i18n";
 import "./agent.css";
 import { useAgentError } from "./use-agent-error";
+import { ModelTaskPanel } from "./model-task-panel";
 export function ProjectsPage() {
   const { t } = useI18n(),
     message = useAgentError(),
@@ -44,6 +45,17 @@ export function ProjectsPage() {
       { path: string; line: number; text: string }[] | null
     >(null),
     [truncated, setTruncated] = useState(false);
+  const [recentTasks, setRecentTasks] = useState<
+    { taskId: string; mode: string; status: string }[]
+  >([]);
+  const taskStatusLabels: Record<string, string> = {
+    queued: t("در صف", "Queued"),
+    running: t("در حال اجرا", "Running"),
+    completed: t("کامل شد", "Completed"),
+    failed: t("ناموفق", "Failed"),
+    interrupted: t("قطع شد", "Interrupted"),
+    cancelled: t("متوقف شد", "Cancelled"),
+  };
   const controller = useRef<AbortController | null>(null);
   async function hydrate(signal: AbortSignal) {
     const session = await agentAdapter.session(signal);
@@ -56,6 +68,7 @@ export function ProjectsPage() {
         setSelected(values[0].id);
         setEntries(await agentAdapter.tree(values[0].id, "", signal));
         setDirectory("");
+        setRecentTasks(await agentAdapter.tasks(values[0].id, signal));
       }
     }
     setReady(true);
@@ -141,7 +154,10 @@ export function ProjectsPage() {
           </div>
           <span className="agent-scope">
             <ShieldCheck size={16} />
-            {t("فقط خواندنی", "Read only")}
+            {t(
+              "خواندن و پیشنهادهای قابل بازبینی",
+              "Read and reviewable proposals",
+            )}
           </span>
         </header>
         {error && (
@@ -309,6 +325,50 @@ export function ProjectsPage() {
                 </button>
               </div>
             </div>
+            <section className="agent-recent-tasks">
+              <div className="agent-task-actions">
+                <h2>
+                  {t("کارهای مشترک وب و IDE", "Shared Web and IDE tasks")}
+                </h2>
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() =>
+                    void action(async (signal) =>
+                      setRecentTasks(
+                        await agentAdapter.tasks(selected, signal),
+                      ),
+                    )
+                  }
+                >
+                  {t("تازه‌سازی", "Refresh")}
+                </button>
+              </div>
+              {recentTasks.length ? (
+                <ul>
+                  {recentTasks.map((task) => (
+                    <li key={task.taskId}>
+                      <button
+                        className="secondary-button"
+                        onClick={() => router.push("/agent/" + task.taskId)}
+                      >
+                        <code>{task.taskId.slice(0, 8)}</code> ·{" "}
+                        {task.mode === "read"
+                          ? t("پاسخ پروژه", "Project answer")
+                          : t("بررسی ساختار", "Inspection")}{" "}
+                        · {taskStatusLabels[task.status] ?? task.status}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{t("هنوز کاری ثبت نشده است.", "No saved tasks yet.")}</p>
+              )}
+            </section>
+            <ModelTaskPanel
+              workspaceId={selected}
+              onTask={(id) => router.push("/agent/" + id)}
+            />
             <form
               className="agent-search"
               onSubmit={(event) => {

@@ -1,6 +1,14 @@
 # A. Current architecture audit and reuse map
 
+**M5 update:** opted-in command proposals and explicitly confirmed isolated Node/npm profiles now have a bounded implementation; Docker/image provisioning is manual and default-off. See [M5 report](m5-report.md) for actual evidence/limits; older absence statements below are historical.
+
+**M4 update:** opted-in model proposals and reviewed single-file effects now have source implementation. See [M4 report](m4-report.md) for actual scope, explicit default-disabled apply, cooperative editor guards, filesystem limits and final fixture evidence; broader baseline absence statements are historical.
+
+**M3 source update:** shared native transport, IDE adapter, saved context references and CAS task control now exist; editor/VSIX behavior is unverified. The [M3 report](m3-report.md) supersedes earlier absence statements below.
+
 **Historical baseline before M1.** See the [M1 report](m1-report.md) for subsequently implemented runtime, storage, local project UI and pairing. Earlier absence statements describe this original inspection only.
+
+For subsequent portable client/engine, shared profile and model-task evidence, see [M2](m2-report.md).
 
 **Verified current state:** source inspected on 2026-12-08. Package versions are Next.js 16.5.1, React 19.3.1, TypeScript 6.0.3 and Tailwind 4.3.5. Root `app/`, `features/`, `components/`, `lib/`; no `src/`. Source takes precedence over historical documentation/comments.
 

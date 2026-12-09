@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CircleHelp,
+  ChevronDown,
+  FolderOpen,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
@@ -107,6 +109,7 @@ export function Sidebar({
       className={`sidebar-content ${collapsed ? "is-collapsed" : ""}`}
       dir={dir}
     >
+      <div className="window-controls" aria-hidden="true"><span /><span /><span /></div>
       <div className="sidebar-brand">
         <Link
           href="/chat"
@@ -115,7 +118,7 @@ export function Sidebar({
           onClick={onClose}
         >
           <span className="brand-mark">
-            <Network size={22} strokeWidth={1.8} aria-hidden="true" />
+            <FolderOpen size={21} strokeWidth={1.7} aria-hidden="true" />
           </span>
           <span className="brand-word">
             Omni<span>Desk</span>
@@ -152,9 +155,9 @@ export function Sidebar({
           </button>
         )}
       </div>
-      <div className="workspace-identity">
+      <Link href="/projects" className="workspace-identity" onClick={onClose} aria-label={t("باز کردن فضای کاری", "Open workspace")}>
         <span className="workspace-initial" aria-hidden="true">
-          {preferences.workspaceName.slice(0, 1)}
+          <FolderOpen size={16} />
         </span>
         <div>
           <strong
@@ -171,7 +174,8 @@ export function Sidebar({
           <span>{t("میز کار اختصاصی")}</span>
         </div>
         <span className="local-badge">{t("محلی")}</span>
-      </div>
+        <ChevronDown className="workspace-chevron" size={14} aria-hidden="true" />
+      </Link>
       <nav
         id={mobile ? "mobile-navigation" : "desktop-navigation"}
         aria-label={t("ناوبری اصلی")}

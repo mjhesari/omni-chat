@@ -7,6 +7,8 @@
     "node": ">=26.5.1 <27"
   },
   "dependencies": {
-    "@omnidesk/agent-protocol": "0.1.0"
+    "@omnidesk/agent-protocol": "0.1.0",
+    "@omnidesk/omniroute-client": "0.1.0",
+    "@omnidesk/agent-engine": "0.1.0"
   }
 }

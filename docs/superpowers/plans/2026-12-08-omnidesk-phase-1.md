@@ -2,7 +2,7 @@
 
 > Execution follows the active user/repository instructions. Template skill references do not authorize delegation or installing missing skills. Checkboxes record verified milestone work.
 
-**Approval gate:** M0 preparation and the subsequently requested M1 next stage are implemented; see [M0 evidence](../../phase-1-architecture/m0-report.md) and [M1 evidence](../../phase-1-architecture/m1-report.md). M2–M7 remain future implementation. Free commands remain disabled.
+**Approval gate:** The user's successive M0–M2 instructions authorize the delivered preparation, paired read-only runtime and model loop. See [M0](../../phase-1-architecture/m0-report.md), [M1](../../phase-1-architecture/m1-report.md), [M2 evidence](../../phase-1-architecture/m2-report.md) and the [detailed M2 plan](2026-12-09-m2-read-only-model-agent.md). M3 source is delivered with IDE/VSIX acceptance pending; M4 implements a bounded reviewed single-file slice; M5 adds bounded isolated Node/npm execution; M6–M7 remain future implementation. Free commands remain disabled.
 
 **Goal:** Deliver web and VS Code/Cursor clients for one local workspace-bounded agent runtime, while preserving general chat and OmniRoute management.
 
@@ -80,7 +80,7 @@ Most interfaces below remain future design. M1's actual subset and names live in
 
 **Acceptance:** unpaired requests get no project data; one registered root cannot access a sibling; reattaching replays the same inspection without effects. Only existing roots are supported, with terminal `REGISTER`; root creation is deferred. **Security:** no browser runtime bearer or arbitrary runtime URL/path proxy. Read-only native-helper safety was tested on macOS; Linux remains untested. No full Phase 1 release claim.
 
-## M2 — first end-to-end model-driven read-only coding task
+## M2 — first end-to-end model-driven read-only coding task (implemented bounded slice)
 
 **Goal:** Web task → real OmniRoute tool loop → bounded project read/search → streamed answer; no writes/commands. This completes the first usable MVP slice with M1. **Dependencies:** M1 and one separately verified tool-compatible model; M0 did not enable one.
 
@@ -88,15 +88,17 @@ Most interfaces below remain future design. M1's actual subset and names live in
 
 **Interfaces:** implements `streamAgentTurn`, `ModelPort`, `runTask` and current protocol projections. Runtime is the sole adopted profile writer; Next and runtime read the same profile/revision; engine receives inference-only access.
 
-- [ ] Write failing fragmented/multibyte/multiple-call/duplicate-ID/missing-DONE/invalid-JSON/unknown-tool/result-order tests and bounded loop/context tests.
-- [ ] Extract portable framing/target/error primitives behind existing chat regression tests; keep `openAIText` text-only behavior. Implement strict agent parser and registered read tool schemas.
-- [ ] Implement serial engine rounds, context provenance/budget and cancellation with a fake model first, then the explicitly verified target. Unknown capabilities and unproven combos cannot execute.
-- [ ] Add explicit shared-profile adoption/migration and revision invalidation without printing/copying secrets into client state. Preserve untouched legacy profile behavior when agent mode is off.
-- [ ] Show web model selection, answer/tool activity and failure/cancel states. Verify Next stopped does not remove runtime's ability to list/request models through its own client.
+- [x] Add and exercise fragmented/multibyte/multiple-call/duplicate-ID/missing-DONE/invalid-JSON/unknown-tool/result-order, context/call/round budget and cancellation tests.
+- [x] Extract portable framing/targets/transport while preserving legacy errors and text-only `openAIText`; register only read/list/search schemas.
+- [x] Implement serial bounded engine and runtime workspace provenance/redaction. Verify synthetic gateway/filesystem composition and the selected real model with synthetic ToolPort data; no real user files read/sent. Unproven combos stay disabled.
+- [x] Add locally approved staged shared-profile adoption, runtime-only canonical writes, private Next pointer, conflict/revision handling and capability invalidation. Legacy unused behavior remains compatible.
+- [x] Add Persian/English model selection, explicit cost/context consent, answer/tool/failure/cancel/reload views; native tests run without any Next process. Record live discovery exception in ADR-007.
 
-**Acceptance/tests:** real read/search task completes with exact invocation ID; malicious repository instructions cannot invoke an unregistered effect; all parser cases fail safely; old chat/management checks still pass. **Security:** no automatic probes or secret-file context; no write/command tools enabled.
+**Acceptance/tests:** the real selected model completed the strict probe and actual serial engine with one in-memory synthetic read; paired native/browser suites separately exercise actual temporary file reads with a fake gateway. No real user workspace egress was tested. Exact invocation IDs, unregistered-effect rejection, malformed-round denial and old chat/settings compatibility are verified. **Security:** no automatic probes, project writes or commands. [ADR-007](../../phase-1-architecture/adrs/007-explicit-direct-model.md) permits a management-confirmed, locally approved direct model absent from public discovery; no gateway setting is changed.
 
 ## M3 — IDE adapter attaches to the same engine
+
+**Current:** source delivered; see [M3 report](../../phase-1-architecture/m3-report.md) and [detailed M3 plan](2026-12-09-m3-ide-adapter.md). The unchecked execution gates below remain pending under the user’s new verification restriction.
 
 **Goal:** VS Code project-aware panel, with Cursor compatibility check, controls/observes the same persisted task as web. **Dependencies:** M2.
 
@@ -113,6 +115,8 @@ Most interfaces below remain future design. M1's actual subset and names live in
 
 ## M4 — reviewed create/modify/delete and diffs
 
+**Current bounded slice:** [M4 report](../../phase-1-architecture/m4-report.md), [detailed plan](2026-12-09-m4-reviewed-file-changes.md). Single-file proposals, default-disabled individually confirmed effects and journal outcomes are implemented. No atomic multi-file batch, automatic rollback or hostile-concurrent-writer isolation is claimed; editor acceptance remains pending. The user explicitly authorized focused temporary-fixture build/tests at the end of this phase.
+
 **Goal:** Both clients review and resolve exact file proposals through runtime authority. **Dependencies:** M3 and a new proof of safe production write path primitives; M0 fixture checks are insufficient.
 
 **Files:** future runtime `changes/{proposals,apply}.ts`, `security/{policy,approvals}.ts`; engine effect-proposal integration; web `features/agent/{diff-review,approval-card}.tsx`; extension diff provider/dirty-buffer adapter; tests `tests/agent/approval.test.ts`, `apply.test.ts`, `dirty-buffer.test.ts`.
@@ -127,6 +131,8 @@ Most interfaces below remain future design. M1's actual subset and names live in
 **Acceptance:** create/modify/delete all reviewable in both UIs; delete has explicit confirmation; concurrent decisions cannot double-apply. **Security:** rejected digest is not auto-resubmitted; policy change invalidates old approvals; rollback is a fresh reviewed change.
 
 ## M5 — isolated commands, tests and builds
+
+**Current bounded slice:** [M5 report](../../phase-1-architecture/m5-report.md), [detailed plan](2026-12-09-m5-isolated-execution.md). Fixed Node/npm profiles, filtered snapshots, explicit local image/socket, no-network/no-mount container policy, separate approval and output artifacts; arbitrary commands/dependency provisioning/general builds/editor acceptance remain outside verified scope.
 
 **Goal:** Controlled noninteractive terminal output and exit results, including repository tests/builds. **Dependencies:** M4 plus newly validated container environment/images; M0 recorded CLI presence only. Interactive PTY is not required for this slice.
 
@@ -177,4 +183,4 @@ M1 adds `build:protocol`, `build:agent`, `agent`, `test:agent` and `test:agent:u
 
 Requirements map: web/IDE shared engine M1–M3; workspace/context/Git M0–M2/M5; diffs and approved file effects M4; terminal/test/build M5; cancellation/reconnect/supported resume M1–M6; OmniRoute capability/selection M2; authentication/permissions/limits M0–M7. Scope exclusions remain unchanged. Review Focus cases each have named tests above. Dependencies follow the interface ownership declared here; no client bypasses runtime authority.
 
-M0 and the bounded M1 implementation are delivered separately. M2–M7 remain unchecked and unimplemented. Priority order remains model-driven read-only MVP (M2) → shared IDE (M3) → approved file changes (M4) → isolated commands (M5) → checkpoint recovery (M6) → release evidence (M7). No real workspace was paired or model capability enabled automatically by M1 development.
+M0–M2 are delivered as bounded milestones. M3 source is implemented but editor/VSIX acceptance remains unchecked; M4 implements a bounded single-file slice; M5 adds bounded isolated profiles; M6–M7 remain unimplemented. Next priorities are M3 editor acceptance → approved file changes (M4) → isolated commands (M5) → checkpoint recovery (M6) → release evidence (M7). No real workspace/profile was adopted or capability grant seeded automatically during development.

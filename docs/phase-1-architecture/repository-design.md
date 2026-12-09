@@ -1,5 +1,11 @@
 # C. Repository-level design — proposed paths only
 
+**M5 update:** opted-in command proposals and explicitly confirmed isolated Node/npm profiles now have a bounded implementation; Docker/image provisioning is manual and default-off. See [M5 report](m5-report.md) for actual evidence/limits; older absence statements below are historical.
+
+**M4 update:** opted-in model proposals and reviewed single-file effects now have source implementation. See [M4 report](m4-report.md) for actual scope, explicit default-disabled apply, cooperative editor guards, filesystem limits and final fixture evidence; broader baseline absence statements are historical.
+
+**Historical target structure.** M2 delivered four core packages; M3 adds `agent-client` and `ide-extension` source packages, with editor acceptance pending. See [M2](m2-report.md) and [M3](m3-report.md) for actual paths/schema/ownership. Effects, execution and checkpoint modules below remain future work.
+
 Recommend **one npm-workspaces repository**, retaining the Next app at root. Related engine/protocol changes need atomic review with web/extension adapters. Separate repositories would add version synchronization and duplicate test fixtures without an existing organizational need. Do not move working root folders into `apps/web`, introduce `src/`, or add Turborepo/Nest/Express just to host five packages.
 
 No directories/packages in this tree are created by the planning task:

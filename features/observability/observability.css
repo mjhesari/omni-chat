@@ -11,8 +11,8 @@
   border-bottom: 2px solid transparent;
 }
 .observation-tabs a[aria-current="page"] {
-  color: #c6acef;
-  border-color: #ad85ef;
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .observation-reference,
 .observation-results,
@@ -89,7 +89,7 @@
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: #101624;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   min-height: 42px;
@@ -134,7 +134,7 @@
   font-size: 0.8125rem;
 }
 .observation-kpi svg {
-  color: #b49ad7;
+  color: var(--accent);
   flex-shrink: 0;
 }
 .observation-kpi > p {
@@ -187,7 +187,7 @@
   margin: 0;
 }
 .observation-chart figcaption > span {
-  color: #af95d1;
+  color: var(--accent);
   font-size: 0.6875rem;
 }
 .observation-chart > p,
@@ -228,7 +228,7 @@
   font-size: 0.75rem;
 }
 .observation-chart summary {
-  color: #c3abe7;
+  color: var(--accent);
   cursor: pointer;
   width: fit-content;
 }
@@ -266,7 +266,7 @@
   overflow-wrap: anywhere;
 }
 .request-breakdown small {
-  color: #bba1e0;
+  color: var(--accent);
   font-size: 0.6875rem;
 }
 .request-breakdown li > div > span:last-child {
@@ -276,7 +276,7 @@
 }
 .breakdown-track {
   height: 4px;
-  background: #20283c;
+  background: var(--surface-raised);
   border-radius: 4px;
   overflow: hidden;
   margin: 10px 0 8px;
@@ -284,7 +284,7 @@
 .breakdown-track span {
   display: block;
   height: 100%;
-  background: #9b77d4;
+  background: var(--accent);
   border-radius: inherit;
 }
 .request-breakdown p {
@@ -327,14 +327,14 @@
 .observation-table caption {
   text-align: start;
   padding: 10px 12px;
-  background: #131b2c;
+  background: var(--surface);
   color: var(--text-secondary);
   font-size: 0.6875rem;
 }
 .observation-table th {
   color: var(--text-secondary);
   font-weight: 450;
-  background: #101624;
+  background: var(--surface);
   white-space: nowrap;
 }
 .observation-table th,
@@ -348,7 +348,7 @@
   border-bottom: 0;
 }
 .observation-table tbody tr:hover {
-  background: #172033;
+  background: var(--surface);
 }
 .observation-table time,
 .observation-table code {
@@ -360,7 +360,7 @@
 .observation-table small {
   display: block;
   font-size: 0.625rem;
-  color: #ad91d3;
+  color: var(--accent);
 }
 .request-target-name {
   display: block;
@@ -384,7 +384,7 @@
   gap: 6px;
   white-space: nowrap;
   font-size: 0.75rem;
-  color: #b3bfce;
+  color: var(--text-secondary);
 }
 .request-status > span {
   display: inline-block;

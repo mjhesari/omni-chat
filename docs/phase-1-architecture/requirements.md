@@ -1,5 +1,11 @@
 # Phase 1 requirements baseline
 
+**M5 update:** opted-in command proposals and explicitly confirmed isolated Node/npm profiles now have a bounded implementation; Docker/image provisioning is manual and default-off. See [M5 report](m5-report.md) for actual evidence/limits; older absence statements below are historical.
+
+**M4 update:** opted-in model proposals and reviewed single-file effects now have source implementation. See [M4 report](m4-report.md) for actual scope, explicit default-disabled apply, cooperative editor guards, filesystem limits and final fixture evidence; broader baseline absence statements are historical.
+
+**M3 source update:** shared native transport, IDE adapter, saved context references and CAS task control now exist; editor/VSIX behavior is unverified. The [M3 report](m3-report.md) supersedes earlier absence statements below.
+
 **Status: original planning baseline, supplemented by the narrowed M0 approval below.** This records the supplied “OmniDesk Phase 1 — Web App + Local Agent + IDE Extension Architecture” request and the subsequent topology answer: **Web App and Local Agent on one computer**.
 
 ## Product scope
@@ -47,3 +53,7 @@ The approved deliverable is the [M0 report](m0-report.md), observed platform mat
 ## Subsequent next-stage instruction — M1
 
 After M0, the user requested the next stage. The [M1 report](m1-report.md) records the resulting read-only runtime, secure local pairing and web integration. This supersedes the original preparation-only restriction for that milestone. M2 model execution, IDE integration, file effects and project commands remain future scope. Existing selected directories require terminal registration; creating new roots is deferred.
+
+## Subsequent next-stage instruction — M2
+
+The user again requested continuation, explicitly approved a small live synthetic tool check and selected `groq/openai/gpt-oss-20b`. The bounded read-only model loop/shared-profile work is recorded in the [M2 report](m2-report.md). No real user workspace registration or egress was performed automatically. The live public catalog omission led to the narrow [locally confirmed direct-model decision](adrs/007-explicit-direct-model.md), without changing gateway visibility. IDE implementation, project file effects and command execution remain future scope.

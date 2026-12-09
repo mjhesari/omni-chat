@@ -1,6 +1,12 @@
 # OmniRoute reuse and agent model behavior
 
-**Proposed agent integration. Current general chat remains unchanged.**
+**M5 update:** opted-in command proposals and explicitly confirmed isolated Node/npm profiles now have a bounded implementation; Docker/image provisioning is manual and default-off. See [M5 report](m5-report.md) for actual evidence/limits; older absence statements below are historical.
+
+**M4 update:** opted-in model proposals and reviewed single-file effects now have source implementation. See [M4 report](m4-report.md) for actual scope, explicit default-disabled apply, cooperative editor guards, filesystem limits and final fixture evidence; broader baseline absence statements are historical.
+
+**M3 source update:** shared native transport, IDE adapter, saved context references and CAS task control now exist; editor/VSIX behavior is unverified. The [M3 report](m3-report.md) supersedes earlier absence statements below.
+
+**Original design, subsequently implemented as the bounded M2 subset.** See the [M2 report](m2-report.md), [runbook](../local-agent.md) and [explicit direct-model ADR](adrs/007-explicit-direct-model.md). General chat retains its text-only behavior; unimplemented provider-specific/opaque transcript adapters below remain proposals.
 
 ## Verified starting point
 

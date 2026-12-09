@@ -1,3 +1,7 @@
+import {
+  normalizeModels,
+  sseData as portableSseData,
+} from "@omnidesk/omniroute-client";
 import { AdapterError } from "@/lib/adapters/errors";
 import type { ChatTarget } from "@/lib/types/chat";
 
@@ -7,100 +11,44 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Preserve exact invocation IDs. Media-only records are not text chat targets. */
 export function normalizeTargets(value: unknown): ChatTarget[] {
-  if (
-    !isRecord(value) ||
-    !Array.isArray(value.data) ||
-    value.data.length > 10000
-  )
-    throw new AdapterError("invalid_response");
-  const targets: ChatTarget[] = [];
-  const ids = new Set<string>();
-  for (const row of value.data) {
-    if (
-      !isRecord(row) ||
-      typeof row.id !== "string" ||
-      !row.id.trim() ||
-      row.id.length > 500
-    )
+  try {
+    const models = normalizeModels(value);
+    if (!isRecord(value) || !Array.isArray(value.data))
       throw new AdapterError("invalid_response");
-    if (ids.has(row.id)) continue;
-    ids.add(row.id);
-    const modalities = isRecord(row.modalities)
-      ? row.modalities.output
-      : row.modalities;
-    if (Array.isArray(modalities) && !modalities.includes("text")) continue;
-    const capabilities = isRecord(row.capabilities) ? row.capabilities : {};
-    if (capabilities.chat === false || capabilities.text === false) continue;
-    targets.push({
-      id: row.id,
-      name: row.id,
-      kind: row.owned_by === "combo" ? "combo" : "model",
-      provider:
-        typeof row.owned_by === "string"
-          ? row.owned_by.slice(0, 100)
-          : "OmniRoute",
-      status: "available",
-      description:
-        "دریافت‌شده از درگاه · پشتیبانی تولید هنگام درخواست بررسی می‌شود",
-      capabilities:
-        Array.isArray(modalities) && modalities.includes("text") ? ["متن"] : [],
+    const rows = new Map<string, Record<string, unknown>>();
+    for (const row of value.data)
+      if (isRecord(row) && typeof row.id === "string" && !rows.has(row.id))
+        rows.set(row.id, row);
+    return models.map((model) => {
+      const row = rows.get(model.id)!;
+      const modalities = isRecord(row.modalities)
+        ? row.modalities.output
+        : row.modalities;
+      return {
+        ...model,
+        name: model.id,
+        status: "available",
+        description:
+          "دریافت‌شده از درگاه · پشتیبانی تولید هنگام درخواست بررسی می‌شود",
+        capabilities:
+          Array.isArray(modalities) && modalities.includes("text")
+            ? ["متن"]
+            : [],
+      };
     });
+  } catch {
+    throw new AdapterError("invalid_response");
   }
-  return targets;
 }
 
 /** SSE line framing, including CR/LF split across chunks and split UTF-8. */
 export async function* sseData(
   body: ReadableStream<Uint8Array>,
 ): AsyncGenerator<string> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let buffer = "";
-  let data: string[] = [];
-  let eventSize = 0;
-  let skipLF = false;
-  function line(value: string): string | undefined {
-    if (value === "") {
-      const result = data.length ? data.join("\n") : undefined;
-      data = [];
-      eventSize = 0;
-      return result;
-    }
-    if (value.startsWith("data:")) {
-      const part = value.slice(5).replace(/^ /, "");
-      eventSize += part.length;
-      if (eventSize > 131072) throw new AdapterError("invalid_response");
-      data.push(part);
-    }
-  }
   try {
-    while (true) {
-      const chunk = await reader.read();
-      const decoded = chunk.done
-        ? decoder.decode()
-        : decoder.decode(chunk.value, { stream: true });
-      for (const character of decoded) {
-        if (skipLF) {
-          skipLF = false;
-          if (character === "\n") continue;
-        }
-        if (character === "\r" || character === "\n") {
-          const event = line(buffer);
-          buffer = "";
-          skipLF = character === "\r";
-          if (event !== undefined) yield event;
-        } else {
-          buffer += character;
-          if (buffer.length > 131072)
-            throw new AdapterError("invalid_response");
-        }
-      }
-      if (chunk.done) break;
-    }
-    // An unterminated final event is deliberately not treated as successful completion.
-  } finally {
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
+    yield* portableSseData(body);
+  } catch {
+    throw new AdapterError("invalid_response");
   }
 }
 

@@ -1,6 +1,12 @@
 # Evidence and planning verification
 
+**M5 update:** opted-in command proposals and explicitly confirmed isolated Node/npm profiles now have a bounded implementation; Docker/image provisioning is manual and default-off. See [M5 report](m5-report.md) for actual evidence/limits; older absence statements below are historical.
+
+**M4 update:** opted-in model proposals and reviewed single-file effects now have source implementation. See [M4 report](m4-report.md) for actual scope, explicit default-disabled apply, cooperative editor guards, filesystem limits and final fixture evidence; broader baseline absence statements are historical.
+
 **Historical planning/M0 evidence below.** Subsequent source changes and test results for the user-requested next stage are recorded in the [M1 report](m1-report.md). Earlier immutability/absence claims refer to their original planning checkpoint.
+
+The next user-authorized M2 work and live synthetic checks are documented in the [M2 report](m2-report.md), including the explicit selected-model exception and exact test scope.
 
 ## Current implementation evidence
 
@@ -40,3 +46,15 @@ Fresh planning verification covers source/config immutability, documentation lin
 ## Subsequent approved M0 evidence
 
 The [M0 report](m0-report.md) records the later scoped work: a standalone synthetic probe, 28 passing checks, observed host/tool versions and explicit closed gates. Its temporary fixture tests do not change the original audit into a claim of production pairing, tool execution or cross-platform safety. Existing app/configuration files remain unchanged; the added probe is not imported by the application.
+
+## M3 source work — 2026-12-09
+
+Source inspected/changed: shared `packages/agent-client`, stable API `packages/ide-extension`, protocol/runtime/store control/context and Web shared task views; see [M3 report](m3-report.md). Structural graph lookup reported no project index, so direct source reads were used. Stable APIs (`SecretStorage`, `env.remoteName`, workspace trust/change events) were checked against installed official `@types/vscode` 1.95.0 declarations. Online official documentation requests failed technically; no online behavioral claim is based on them. Cursor local app package reports 3.33.23; no editor was launched. New Agent/IDE tests were authored but not run, and no VSIX, application/full-Agent/extension build or inference was executed under the updated AGENTS verification rule. The existing pretypecheck hook compiled protocol/client/native-SDK packages as part of the permitted final command; [M3 report](m3-report.md) records the corrected initial compile-path failure and successful single typecheck retry.
+
+## M4 final evidence — 2026-12-09
+
+User explicitly authorized end-of-phase Agent build and synthetic file-change fixtures. Static checks and Agent build exited 0; 27 unique relevant Agent cases passed after retrying only three EPERM loopback cases once with local-listener access. All mutation/model fixtures were temporary/fake. No live inference or real workspace effect occurred. See [M4 report](m4-report.md) for exact test scope and residual POSIX/editor limitations. Structural graph lookup again reported this project unindexed; source reads were used.
+
+## M5 final evidence — 2026-12-09
+
+User explicitly authorized final temporary/synthetic/container checks without image provisioning or real-workspace execution. Static checks and Agent build exited 0; 31 relevant cases passed, then two explicitly opted-in real-container cases passed against an existing full image ID. Fixtures covered Node tests/npm build, no network/live-root mounts, resource flags, nonroot/read-only rootfs, cancellation/descendants and output bound. No credentials/ENV values were output, image downloaded/built or actual user source executed. See [M5 report](m5-report.md) for exact image identity and remaining platform/editor/security limits. Structural graph again reported this workspace unindexed; direct source reads were used.

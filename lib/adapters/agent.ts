@@ -1,5 +1,10 @@
 import {
   AgentError,
+  decodeRecovery,
+  decodeExecution,
+  type ExecutionDecision,
+  decodeProposal,
+  type ChangeDecision,
   decodeEvent,
   decodeSnapshot,
   id,
@@ -9,6 +14,8 @@ import {
   type TaskSnapshot,
   type WorkspaceView,
   type TreeEntry,
+  type GatewayView,
+  ERROR_STATUS,
 } from "@omnidesk/agent-protocol";
 import { sseData } from "@/lib/integration/chat-protocol";
 let csrf = "";
@@ -36,14 +43,7 @@ async function request(path: string, signal: AbortSignal, body?: unknown) {
         code = string(record(record(await response.json()).error).code);
       } catch {}
       throw new AgentError(
-        [
-          "unauthorized",
-          "forbidden",
-          "invalid_request",
-          "conflict",
-          "busy",
-          "limit_exceeded",
-        ].includes(code)
+        Object.hasOwn(ERROR_STATUS, code)
           ? (code as AgentError["code"])
           : "unavailable",
       );
@@ -55,6 +55,123 @@ async function request(path: string, signal: AbortSignal, body?: unknown) {
   }
 }
 export const agentAdapter = {
+  async recovery(taskId:string,signal:AbortSignal){return decodeRecovery(await(await request("recovery?"+new URLSearchParams({taskId}),signal)).json());},
+  async executor(signal: AbortSignal) {
+    const v = record(await (await request("executor", signal)).json());
+    if (typeof v.available !== "boolean") throw new AgentError("unavailable");
+    return { available: v.available };
+  },
+  async executions(taskId: string, signal: AbortSignal) {
+    const v = record(
+      await (
+        await request("executions?" + new URLSearchParams({ taskId }), signal)
+      ).json(),
+    );
+    if (!Array.isArray(v.executions) || v.executions.length > 4)
+      throw new AgentError("unavailable");
+    const executions = v.executions.map(decodeExecution);
+    if (executions.some((e) => e.taskId !== taskId))
+      throw new AgentError("forbidden");
+    return executions;
+  },
+  async decideExecution(decision: ExecutionDecision, signal: AbortSignal) {
+    return decodeExecution(
+      await (await request("executions/decide", signal, decision)).json(),
+    );
+  },
+  async changes(taskId: string, signal: AbortSignal) {
+    const value = record(
+      await (
+        await request("changes?" + new URLSearchParams({ taskId }), signal)
+      ).json(),
+    );
+    if (
+      !Array.isArray(value.proposals) ||
+      value.proposals.length > 8 ||
+      typeof value.applyEnabled !== "boolean"
+    )
+      throw new AgentError("unavailable");
+    const proposals = value.proposals.map(decodeProposal);
+    if (proposals.some((p) => p.taskId !== taskId))
+      throw new AgentError("forbidden");
+    return { proposals, applyEnabled: value.applyEnabled };
+  },
+  async decideChange(decision: ChangeDecision, signal: AbortSignal) {
+    return decodeProposal(
+      await (await request("changes/decide", signal, decision)).json(),
+    );
+  },
+  async tasks(workspaceId: string, signal: AbortSignal) {
+    const value = record(
+      await (
+        await request("tasks?" + new URLSearchParams({ workspaceId }), signal)
+      ).json(),
+    );
+    if (!Array.isArray(value.tasks) || value.tasks.length > 50)
+      throw new AgentError("unavailable");
+    return value.tasks.map((item) => {
+      const row = record(item);
+      if (row.workspaceId !== workspaceId) throw new AgentError("forbidden");
+      return {
+        taskId: id(row.taskId),
+        mode: string(row.mode),
+        status: string(row.status),
+      };
+    });
+  },
+  async gateway(signal: AbortSignal): Promise<GatewayView> {
+    const v = record(await (await request("gateway", signal)).json());
+    if (
+      typeof v.configured !== "boolean" ||
+      !Array.isArray(v.targets) ||
+      v.targets.length > 10000
+    )
+      throw new AgentError("unavailable");
+    if (v.configured) id(v.revision);
+    return {
+      configured: v.configured,
+      revision: v.revision as string | undefined,
+      contextCharacters:
+        typeof v.contextCharacters === "number"
+          ? v.contextCharacters
+          : undefined,
+      maxOutputTokens:
+        typeof v.maxOutputTokens === "number" ? v.maxOutputTokens : undefined,
+      targets: v.targets.map((item) => {
+        const row = record(item);
+        if (
+          !["model", "combo"].includes(String(row.kind)) ||
+          !["unknown", "verified", "unsupported", "combo_blocked"].includes(
+            String(row.status),
+          )
+        )
+          throw new AgentError("unavailable");
+        return {
+          id: string(row.id, 500),
+          provider: string(row.provider, 100),
+          kind: row.kind,
+          status: row.status,
+          ...(row.source === "operator" ? { source: "operator" } : {}),
+        } as GatewayView["targets"][number];
+      }),
+    };
+  },
+  async adoptGateway(revision: string, signal: AbortSignal) {
+    await request("gateway/adopt", signal, { revision });
+  },
+  async probeModel(
+    modelId: string,
+    revision: string,
+    signal: AbortSignal,
+    operatorSelected = false,
+  ) {
+    await request("gateway/probe", signal, {
+      modelId,
+      revision,
+      consent: true,
+      ...(operatorSelected ? { operatorSelected: true } : {}),
+    });
+  },
   async session(signal: AbortSignal) {
     const v = record(await (await request("session", signal)).json());
     if (typeof v.connected !== "boolean" || typeof v.available !== "boolean")

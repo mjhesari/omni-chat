@@ -110,7 +110,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #bca4ed;
+  color: var(--accent);
   font-size: 0.75rem;
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@
   margin-block: 4px 24px;
 }
 .live-data-note svg {
-  color: #b89be8;
+  color: var(--accent);
 }
 .live-report-filters {
   padding: 16px;
@@ -163,7 +163,7 @@
 .live-daily-column > div {
   width: min(100%, 48px);
   border-radius: 5px 5px 0 0;
-  background: linear-gradient(#a780ec, #61409a);
+  background: linear-gradient(var(--accent), var(--text-muted));
 }
 .live-daily-details {
   color: var(--text-secondary);
@@ -187,8 +187,8 @@
   margin-top: 22px;
 }
 .live-rank {
-  color: #9e88ba;
-  background: #211a30;
+  color: var(--text-secondary);
+  background: var(--surface);
   min-width: 25px;
   height: 25px;
   border-radius: 6px;
@@ -215,7 +215,7 @@
   font-size: 0.7rem;
 }
 .live-breakdown-track {
-  background: #202636;
+  background: var(--surface-raised);
   border-radius: 4px;
   height: 4px;
   margin-block: 9px 6px;
@@ -225,7 +225,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #9971d6;
+  background: var(--accent);
 }
 .live-catalog-topline {
   display: flex;
@@ -238,7 +238,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #a78bfa;
+  background: var(--accent);
   flex: 0 0 auto;
   margin-inline-start: auto;
 }
@@ -282,9 +282,9 @@
   gap: 22px;
   margin-block: 22px 28px;
   padding: 30px;
-  border: 1px solid #3c2d57;
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: linear-gradient(110deg, #181425, #101622);
+  background: linear-gradient(110deg, var(--surface), var(--surface));
 }
 .live-overview-hero h2 {
   margin: 8px 0;
@@ -306,8 +306,8 @@
   width: 66px;
   height: 66px;
   border-radius: 18px;
-  background: #2c2044;
-  color: #c1a1fa;
+  background: var(--surface-raised);
+  color: var(--accent);
   flex: 0 0 auto;
 }
 .live-overview-links {
@@ -370,8 +370,8 @@
   width: 48px;
   height: 48px;
   background: var(--primary-soft);
-  color: #c1a1fa;
-  border: 1px solid #403056;
+  color: var(--accent);
+  border: 1px solid var(--border);
   border-radius: 12px;
 }
 .connection-summary > div {
@@ -399,7 +399,7 @@
   margin-bottom: 24px;
 }
 .connection-form .settings-card-heading > svg {
-  color: #b69add;
+  color: var(--accent);
   margin-top: 3px;
   flex: 0 0 auto;
 }

@@ -1,6 +1,6 @@
 # ADR-005 — root capabilities and untrusted project context
 
-**Status:** Proposed; awaiting approval.
+**Status:** bounded M1–M4 subset implemented; broader isolation guarantees remain proposed.
 
 ## Decision
 
@@ -15,3 +15,7 @@ Trust the opened IDE folder: provides UX context but not runtime authorization o
 ## Consequences and validation
 
 Some legitimate symlinked/remote projects are unsupported initially. Scope restrictions are intentional and visible. Context collection must filter before model transmission and document redaction limits. Tests must cover platform path forms, parent replacement races, sensitive files, root movement, prompt injection and cross-workspace task/artifact access. Same-user OS compromise remains outside this boundary.
+
+## M4 actual scope
+
+The fixed native writer uses descriptor traversal, root/parent identity and exact preimage checks with same-directory atomic replacement; it is not a process/filesystem sandbox or an atomic compare-and-swap against hostile concurrent writers. Single-file review, explicit local enablement/confirmation and cooperative IDE guards are implemented. Hidden/sensitive/ignored/instruction paths and unsupported images fail closed. See [M4 report](../m4-report.md) for residual races, metadata limits and fixture evidence.

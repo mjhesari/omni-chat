@@ -11,6 +11,8 @@ import { agentAdapter } from "@/lib/adapters/agent";
 import { useI18n } from "@/lib/i18n";
 import { useAgentError } from "./use-agent-error";
 import "./agent.css";
+import { ExecutionReview } from "./execution-review";
+import { ChangeReview } from "./change-review";
 export function AgentTaskPage({ taskId }: { taskId: string }) {
   const { t, number } = useI18n(),
     message = useAgentError();
@@ -19,6 +21,7 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
     [error, setError] = useState(""),
     [attempt, setAttempt] = useState(0),
     [busy, setBusy] = useState(false);
+  const [changesRevision, setChangesRevision] = useState(0);
   const lastSeq = useRef(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -35,8 +38,20 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
         )) {
           if (controller.signal.aborted) return;
           lastSeq.current = event.seq;
+          if (
+            [
+              "change.proposed",
+              "change.resolved",
+              "execution.updated",
+              "task.control",
+              "task.status",
+            ].includes(event.body.type)
+          )
+            setChangesRevision((n) => n + 1);
+          if (event.body.type === "task.control")
+            setTask(await agentAdapter.task(taskId, controller.signal));
           setEvents((rows) =>
-            [...rows.filter((row) => row.seq !== event.seq), event].slice(-100),
+            [...rows.filter((row) => row.seq !== event.seq), event].slice(-300),
           );
         }
         if (!controller.signal.aborted)
@@ -48,8 +63,19 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
     return () => controller.abort(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, attempt]);
   const latest = events.findLast(
-    (event) => event.body.type !== "inspection.progress",
+    (event) =>
+      event.body.type === "task.status" || event.body.type === "task.completed",
   );
+  const read = task?.mode === "read";
+  const streamed = events
+    .map((event) =>
+      event.body.type === "assistant.delta" ? event.body.text : "",
+    )
+    .join("");
+  const answer =
+    streamed.length >= (task?.answer?.length ?? 0)
+      ? streamed
+      : (task?.answer ?? "");
   const status =
     latest?.body.type === "task.status"
       ? latest.body.status
@@ -59,23 +85,69 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
   const running = status === "running" || status === "queued";
   const labels = {
     queued: t("در صف", "Queued"),
-    running: t("در حال بررسی", "Inspecting"),
-    completed: t("بررسی کامل شد", "Inspection complete"),
+    running: read
+      ? t("در حال پاسخ‌گویی", "Working")
+      : t("در حال بررسی", "Inspecting"),
+    completed: read
+      ? t("پاسخ آماده است", "Answer ready")
+      : t("بررسی کامل شد", "Inspection complete"),
     cancelled: t("متوقف شد", "Cancelled"),
     interrupted: t("بررسی قطع شده است", "Interrupted"),
-    failed: t("بررسی ناموفق بود", "Inspection failed"),
+    failed: read
+      ? t("اجرای کار ناموفق بود", "Task failed")
+      : t("بررسی ناموفق بود", "Inspection failed"),
   };
+  function eventLabel(event: AgentEvent) {
+    const b = event.body;
+    if (b.type === "task.status") return labels[b.status];
+    if (b.type === "execution.updated")
+      return t("وضعیت اجرای ایزوله تغییر کرد", "Isolated execution updated");
+    if (b.type === "change.proposed")
+      return t("پیشنهاد تغییر ثبت شد", "File change proposed");
+    if (b.type === "change.resolved")
+      return t("وضعیت پیشنهاد تغییر کرد", "File change status updated");
+    if (b.type === "task.control")
+      return t("کنترل کار تغییر کرد", "Task control changed");
+    if (b.type === "task.error") return message({ code: b.code });
+    if (b.type === "tool.started")
+      return t("شروع ابزار: ", "Tool started: ") + b.name;
+    if (b.type === "tool.completed")
+      return (
+        (b.ok
+          ? t("پایان ابزار: ", "Tool finished: ")
+          : t("ابزار دسترسی نداشت: ", "Tool access denied: ")) + b.name
+      );
+    if (b.type === "task.completed")
+      return (
+        t("پایان بررسی؛ تعداد موارد: ", "Inspection finished; entries: ") +
+        number(b.entryCount)
+      );
+    if (b.type === "inspection.progress")
+      return (
+        t("موارد بررسی‌شده: ", "Entries inspected: ") + number(b.entryCount)
+      );
+    return "";
+  }
   return (
     <div className="collection-page agent-page">
       <div className="collection-inner">
         <header className="collection-heading">
           <div>
-            <h1>{t("بررسی ساختار پروژه", "Inspect project structure")}</h1>
+            <h1>
+              {read
+                ? t("پاسخ دربارهٔ پروژه", "Project answer")
+                : t("بررسی ساختار پروژه", "Inspect project structure")}
+            </h1>
             <p>
-              {t(
-                "یک بررسی محلی و فقط‌خواندنی، با رویدادهای قابل بازیابی.",
-                "A local read-only inspection with recoverable progress events.",
-              )}
+              {read
+                ? t(
+                    "پاسخ مدل با ابزارهای محدود همین فضای کاری.",
+                    "A model answer using bounded tools in this workspace.",
+                  )
+                : t(
+                    "یک بررسی محلی و فقط‌خواندنی، با رویدادهای قابل بازیابی.",
+                    "A local read-only inspection with recoverable progress events.",
+                  )}
             </p>
           </div>
           <Link className="secondary-button" href="/projects">
@@ -110,35 +182,57 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
               <RefreshCw size={16} />
               {t("دریافت دوبارهٔ وضعیت", "Refresh status")}
             </button>
-            {running && task && (
-              <button
-                className="secondary-button"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  const request = new AbortController();
-                  try {
-                    await agentAdapter.command(
-                      {
-                        protocol: PROTOCOL,
-                        commandId: crypto.randomUUID(),
-                        workspaceId: task.workspaceId,
-                        body: { type: "task.cancel", taskId },
-                      },
-                      request.signal,
-                    );
-                    setAttempt((n) => n + 1);
-                  } catch (e) {
-                    setError(message(e));
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                <Square size={15} />
-                {t("توقف بررسی", "Cancel inspection")}
-              </button>
-            )}
+            {(running ||
+              (status === "completed" && task?.canControl === false)) &&
+              task && (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    const request = new AbortController();
+                    try {
+                      const takingControl = task.canControl === false;
+                      if (
+                        takingControl &&
+                        !window.confirm(
+                          t(
+                            "کنترل این کار را از رابط دیگر بگیری؟",
+                            "Take control of this task from the other client?",
+                          ),
+                        )
+                      )
+                        return;
+                      await agentAdapter.command(
+                        {
+                          protocol: PROTOCOL,
+                          commandId: crypto.randomUUID(),
+                          workspaceId: task.workspaceId,
+                          body: takingControl
+                            ? {
+                                type: "task.acquire-control",
+                                taskId,
+                                expectedControlRevision:
+                                  task.controlRevision ?? 0,
+                              }
+                            : { type: "task.cancel", taskId },
+                        },
+                        request.signal,
+                      );
+                      setAttempt((n) => n + 1);
+                    } catch (e) {
+                      setError(message(e));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  <Square size={15} />
+                  {task.canControl === false
+                    ? t("گرفتن کنترل کار", "Take control")
+                    : t("توقف کار", "Cancel task")}
+                </button>
+              )}
           </div>
         </section>
         <section
@@ -147,25 +241,57 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
         >
           <h2>{t("روند بررسی", "Inspection activity")}</h2>
           <ol>
-            {events.map((event) => (
-              <li key={event.seq}>
-                <span className="agent-dot is-online" />
-                <span>
-                  {event.body.type === "task.status"
-                    ? labels[event.body.status]
-                    : event.body.type === "task.completed"
-                      ? t(
-                          "پایان بررسی؛ تعداد موارد: ",
-                          "Inspection finished; entries: ",
-                        ) + number(event.body.entryCount)
-                      : t("موارد بررسی‌شده: ", "Entries inspected: ") +
-                        number(event.body.entryCount)}
-                </span>
-                <small>{number(event.seq)}</small>
-              </li>
-            ))}
+            {events
+              .filter((event) => event.body.type !== "assistant.delta")
+              .map((event) => (
+                <li key={event.seq}>
+                  <span className="agent-dot is-online" />
+                  <span>{eventLabel(event)}</span>
+                  <small>{number(event.seq)}</small>
+                </li>
+              ))}
           </ol>
         </section>
+        {task?.allowCommandProposals && (
+          <ExecutionReview
+            taskId={taskId}
+            refreshKey={changesRevision + attempt}
+            onArtifacts={() => setChangesRevision((n) => n + 1)}
+          />
+        )}
+        {(task?.allowChangeProposals || task?.allowCommandProposals) && (
+          <ChangeReview
+            taskId={taskId}
+            refreshKey={changesRevision + attempt}
+          />
+        )}
+        {read && (
+          <section
+            className="agent-answer"
+            aria-label={t("پاسخ مدل", "Model answer")}
+          >
+            <header>
+              <h2>{t("پاسخ مدل", "Model answer")}</h2>
+              <code dir="ltr">{task.modelId}</code>
+            </header>
+            <p className="agent-task-prompt" dir="auto">
+              {task.prompt}
+            </p>
+            <div className="agent-answer-text" dir="auto">
+              {answer || t("در انتظار پاسخ مدل…", "Waiting for the model…")}
+            </div>
+            <p className="field-hint">
+              {t(
+                task.allowChangeProposals
+                  ? "پاسخ مدل ممکن است اشتباه باشد. پیشنهادها خودکار اعمال نمی‌شوند؛ هر تغییر را جدا بازبینی و تأیید کن."
+                  : "پاسخ مدل ممکن است اشتباه باشد. ابزارها تنها اجازهٔ خواندن، فهرست‌کردن و جستجو دارند.",
+                task.allowChangeProposals
+                  ? "Model answers may be incorrect. Proposals never apply themselves; review and approve each exact change separately."
+                  : "Model answers can be incorrect. Tools only read, list and search permitted files.",
+              )}
+            </p>
+          </section>
+        )}
         <p className="field-hint">
           {t(
             "بارگذاری دوباره فقط رویدادها را دریافت می‌کند و بررسی تازه‌ای آغاز نمی‌کند.",

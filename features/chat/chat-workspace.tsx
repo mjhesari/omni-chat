@@ -9,13 +9,11 @@ import {
   Lightbulb,
   Network,
   Plus,
-  Sparkles,
 } from "lucide-react";
 import { promptStarters } from "@/lib/chat-starters";
 import { useChat } from "./chat-provider";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
-import { ModelPicker } from "./model-picker";
 import { ChatDetails } from "./chat-details";
 import "./chat.css";
 import { usePreferences } from "@/features/settings/preferences-provider";
@@ -71,7 +69,8 @@ export function ChatWorkspace() {
       {!empty && <h1 className="sr-only">{active.title}</h1>}
       <div className="chat-toolbar">
         <div className="target-controls">
-          <ModelPicker />
+          <span className="chat-session-dot" aria-hidden="true" />
+          <span className="chat-session-label">{t("گفتگو", "Conversation")}</span>
           <span className="chat-mode-label">
             {mode === "gateway"
               ? t("درگاه واقعی")
@@ -138,10 +137,6 @@ export function ChatWorkspace() {
             <div className="welcome-mark">
               <Network size={32} strokeWidth={1.5} aria-hidden="true" />
             </div>
-            <p className="eyebrow">
-              {t("فضای کاری اختصاصی شما برای")}
-              {" "}<span dir="ltr">OmniRoute</span>
-            </p>
             <h1 id="chat-welcome-title">
               {t("امروز از کجا")}
               {" "}<span>{t("شروع کنیم؟")}</span>
@@ -169,7 +164,7 @@ export function ChatWorkspace() {
               })}
             </div>
             <div className="mock-welcome-note">
-              <Sparkles size={15} aria-hidden="true" />
+              <span className="chat-session-dot" aria-hidden="true" />
               {mode === "gateway"
                 ? t(
                     "چت واقعی · با ارسال، متن گفتگو به OmniRoute فرستاده می‌شود.",

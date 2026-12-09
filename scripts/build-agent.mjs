@@ -9,7 +9,22 @@ run(process.execPath, [
   "-p",
   "packages/agent-protocol/tsconfig.json",
 ]);
+run(process.execPath, [
+  "node_modules/typescript/bin/tsc",
+  "-p",
+  "packages/omniroute-client/tsconfig.json",
+]);
+run(process.execPath, [
+  "node_modules/typescript/bin/tsc",
+  "-p",
+  "packages/agent-client/tsconfig.json",
+]);
 if (process.argv.includes("--protocol-only")) process.exit(0);
+run(process.execPath, [
+  "node_modules/typescript/bin/tsc",
+  "-p",
+  "packages/agent-engine/tsconfig.json",
+]);
 mkdirSync("packages/local-agent/dist", { recursive: true });
 if (!["darwin", "linux"].includes(process.platform))
   throw new Error(
@@ -24,6 +39,18 @@ run("cc", [
   "-o",
   "packages/local-agent/dist/reader",
 ]);
+run("cc", [
+  "-std=c11",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "packages/local-agent/native/writer.c",
+  "-o",
+  "packages/local-agent/dist/writer",
+]);
+run("./packages/local-agent/dist/writer", ["--check"]);
+// Validate the newly linked helper at build time, before runtime operation deadlines.
+run("./packages/local-agent/dist/reader", ["--check"]);
 run(process.execPath, [
   "node_modules/typescript/bin/tsc",
   "-p",

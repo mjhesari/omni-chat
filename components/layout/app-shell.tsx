@@ -3,9 +3,10 @@ import { useI18n } from "@/lib/i18n";
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CircleHelp, Menu, Network, X } from "lucide-react";
+import { ChevronRight, CircleHelp, FolderOpen, Menu, Network, PanelRight, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Sidebar } from "./sidebar";
+import { WorkspaceInspector } from "./workspace-inspector";
 import { useChat } from "@/features/chat/chat-provider";
 import { useGateway } from "@/features/gateway/gateway-provider";
 import { usePreferences } from "@/features/settings/preferences-provider";
@@ -14,8 +15,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t, dir } = useI18n();
 
   const [collapsed, setCollapsed] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
   const mobileDialog = useRef<HTMLDialogElement>(null);
+  const inspectorDialog = useRef<HTMLDialogElement>(null);
   const helpDialog = useRef<HTMLDialogElement>(null);
+  const inspectorToggle = useRef<HTMLButtonElement>(null);
   const { connection } = useGateway();
   const preferencesState = usePreferences();
   const {
@@ -69,8 +73,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const closeMobileMenu = () => {
       if (desktop.matches) mobileDialog.current?.close();
     };
+    const wide = window.matchMedia("(min-width: 1100px)");
+    const closeInspectorDialog = () => {
+      if (wide.matches) inspectorDialog.current?.close();
+    };
     desktop.addEventListener("change", closeMobileMenu);
-    return () => desktop.removeEventListener("change", closeMobileMenu);
+    wide.addEventListener("change", closeInspectorDialog);
+    return () => {
+      desktop.removeEventListener("change", closeMobileMenu);
+      wide.removeEventListener("change", closeInspectorDialog);
+    };
   }, []);
 
   function openHelp() {
@@ -78,8 +90,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     helpDialog.current?.showModal();
   }
 
+  function closeInspector() {
+    setInspectorOpen(false);
+    inspectorToggle.current?.focus();
+  }
+
   return (
-    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""} ${inspectorOpen ? "inspector-open" : ""}`}>
       <a className="skip-link" href="#main-content">
         {t("رفتن به محتوای اصلی")}
       </a>
@@ -104,10 +121,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu size={21} aria-hidden="true" />
             </button>
             <div className="breadcrumb">
-              <span>{t("محیط کاری")}</span>
-              <span className="breadcrumb-divider" aria-hidden="true">
-                /
+              <FolderOpen className="breadcrumb-icon" size={18} aria-hidden="true" />
+              <span className="breadcrumb-workspace" title={preferencesState.preferences.workspaceName}>
+                {preferencesState.preferences.workspaceName === "فضای شخصی" ? "OmniDesk" : preferencesState.preferences.workspaceName}
               </span>
+              <ChevronRight className="breadcrumb-divider" size={14} aria-hidden="true" />
               <strong
                 title={pathname === "/chat" ? conversationTitle : t(pageTitle)}
               >
@@ -135,6 +153,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={openHelp}
             >
               <CircleHelp size={19} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-button desktop-inspector-toggle"
+              ref={inspectorToggle}
+              aria-label={t("نمایش پنل جزئیات", "Toggle details panel")}
+              title={t("نمایش پنل جزئیات", "Toggle details panel")}
+              aria-expanded={inspectorOpen}
+              aria-controls="workspace-inspector"
+              onClick={() => setInspectorOpen((value) => !value)}
+            >
+              <PanelRight size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-button mobile-inspector-toggle"
+              aria-label={t("نمایش پنل جزئیات", "Open details panel")}
+              title={t("نمایش پنل جزئیات", "Open details panel")}
+              aria-haspopup="dialog"
+              onClick={() => inspectorDialog.current?.showModal()}
+            >
+              <PanelRight size={18} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -170,6 +210,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      <aside id="workspace-inspector" className="workspace-inspector" aria-labelledby="inspector-title" hidden={!inspectorOpen}>
+        <WorkspaceInspector titleId="inspector-title" onClose={closeInspector} />
+      </aside>
+      <Modal dialogRef={inspectorDialog} labelledBy="mobile-inspector-title" className="inspector-drawer">
+        <WorkspaceInspector titleId="mobile-inspector-title" onClose={() => inspectorDialog.current?.close()} />
+      </Modal>
       <Modal
         dialogRef={mobileDialog}
         labelledBy="mobile-menu-title"

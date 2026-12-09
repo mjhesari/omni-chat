@@ -5,6 +5,36 @@ export function useAgentError() {
   return (error: unknown) => {
     const code =
       error && typeof error === "object" && "code" in error ? error.code : "";
+    if (code === "invalid_request")
+      return t(
+        "اطلاعات درخواست معتبر نیست؛ اتصال ذخیره‌شده، شناسهٔ مدل و پرسش را بررسی کن.",
+        "The request is invalid. Check the saved connection, model ID and question.",
+      );
+    if (code === "model_unverified")
+      return t(
+        "ابزارهای این مدل تأیید نشده‌اند؛ فهرست مدل‌ها و آزمون قابلیت را بررسی کن.",
+        "This model is not verified for tools. Check its public availability and tool test.",
+      );
+    if (code === "gateway_error")
+      return t(
+        "درخواست مدل در OmniRoute ناموفق بود؛ اتصال و دسترسی درگاه را بررسی کن.",
+        "OmniRoute could not complete the model request. Check gateway access and connection.",
+      );
+    if (code === "invalid_model_response")
+      return t(
+        "پاسخ ابزار مدل کامل یا معتبر نبود؛ ابزارهای آن دور اجرا نشدند.",
+        "The model returned an incomplete or invalid tool response. That round’s tools were not executed.",
+      );
+    if (code === "context_limit")
+      return t(
+        "متن ورودی به سقف تعیین‌شده رسید؛ پرسش را محدودتر کن.",
+        "The input context reached its limit. Narrow the question.",
+      );
+    if (code === "conflict")
+      return t(
+        "پروفایل اتصال تغییر کرده یا درخواست قدیمی است؛ وضعیت را تازه‌سازی کن.",
+        "The connection profile changed or the request is stale. Refresh the status.",
+      );
     return code === "forbidden"
       ? t(
           "دسترسی به این مسیر یا نشست مجاز نیست.",

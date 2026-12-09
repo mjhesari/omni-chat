@@ -11,6 +11,7 @@ import {
 import { ArrowUp, Paperclip, Square, X } from "lucide-react";
 import { useChat } from "./chat-provider";
 import { usePreferences } from "@/features/settings/preferences-provider";
+import { ModelPicker } from "./model-picker";
 
 export function Composer() {
   const { t } = useI18n();
@@ -37,6 +38,15 @@ export function Composer() {
     target?.status === "available" &&
     catalogStatus === "ready" &&
     !streaming;
+  const sessionStatus = streaming
+    ? t("در حال پاسخ…")
+    : catalogStatus === "loading" || !storageReady
+      ? t("در حال بارگذاری…")
+      : catalogStatus === "error"
+        ? t("فهرست در دسترس نیست")
+        : target?.status === "available"
+          ? t("آماده", "Ready")
+          : t("انتخاب مدل");
 
   useEffect(() => {
     const element = textarea.current;
@@ -195,6 +205,13 @@ export function Composer() {
           )}
         </div>
       </form>
+      <div className="composer-model-bar">
+        <ModelPicker />
+        <span className="composer-session-state">
+          <span className={`chat-session-dot ${streaming ? "is-streaming" : ""} ${catalogStatus !== "ready" || target?.status !== "available" ? "is-pending" : ""}`} aria-hidden="true" />
+          {sessionStatus}
+        </span>
+      </div>
       {attachmentError && (
         <p className="inline-error" role="alert">
           {t(attachmentError)}

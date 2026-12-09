@@ -33,7 +33,10 @@ export default defineConfig({
       command: "node tests/fixtures/agent.mjs",
       url: "http://127.0.0.1:20241/health",
       reuseExistingServer: false,
-      env: { OMNIDESK_AGENT_HOME: agentHome },
+      env: {
+        OMNIDESK_AGENT_HOME: agentHome,
+        OMNIDESK_CONFIG_FILE: path.join(agentHome, "web", "connection.json"),
+      },
     },
     {
       command: "npm run start -- --hostname 127.0.0.1 --port 3015",
@@ -42,7 +45,8 @@ export default defineConfig({
       env: {
         OMNIDESK_AGENT_HOME: agentHome,
         OMNIDESK_APP_ORIGIN: "http://127.0.0.1:3015",
-        OMNIDESK_IGNORE_SAVED_CONNECTION: "1",
+        OMNIDESK_IGNORE_SAVED_CONNECTION: "0",
+        OMNIDESK_CONFIG_FILE: path.join(agentHome, "web", "connection.json"),
         OMNIDESK_CHAT_MODE: "mock",
         OMNIDESK_MANAGEMENT_MODE: "mock",
       },

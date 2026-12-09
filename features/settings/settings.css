@@ -27,8 +27,8 @@ html[data-motion="reduced"] *::after {
   border-bottom: 2px solid transparent;
 }
 .settings-nav a[aria-current="page"] {
-  color: #c6acef;
-  border-color: #ad85ef;
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .settings-toolbar {
   position: sticky;
@@ -45,7 +45,7 @@ html[data-motion="reduced"] *::after {
 }
 .settings-toolbar p {
   font-size: 0.8125rem;
-  color: #bea6de;
+  color: var(--accent);
   margin: 0;
 }
 .settings-toolbar > div {
@@ -149,8 +149,8 @@ html[data-motion="reduced"] *::after {
 .settings-reading-sample {
   padding: 24px;
   border-radius: 10px;
-  border: 1px solid #4d3468;
-  background: #1c1628;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   font-size: 16px;
 }
 .settings-reading-sample.is-large {
@@ -161,7 +161,7 @@ html[data-motion="reduced"] *::after {
   line-height: 1.9;
 }
 .settings-reading-sample .eyebrow {
-  color: #bba5dc;
+  color: var(--accent);
   font-size: 0.75rem;
 }
 .settings-reading-sample small {
@@ -189,7 +189,7 @@ html[data-motion="reduced"] *::after {
   font-weight: 450;
 }
 .settings-capability-list span {
-  color: #bfa4e3;
+  color: var(--accent);
 }
 .settings-reset {
   display: flex;

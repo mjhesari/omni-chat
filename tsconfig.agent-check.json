@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noEmit": true,
+    "types": ["node", "vscode"],
+    "paths": {
+      "@omnidesk/agent-protocol": ["./packages/agent-protocol/index.ts"],
+      "@omnidesk/agent-client": ["./packages/agent-client/index.ts"],
+      "@omnidesk/agent-engine": ["./packages/agent-engine/index.ts"],
+      "@omnidesk/omniroute-client": ["./packages/omniroute-client/index.ts"],
+      "@omnidesk/omniroute-client/node/*": [
+        "./packages/omniroute-client/node/*.ts"
+      ]
+    }
+  },
+  "include": ["packages/**/*.ts"],
+  "exclude": ["packages/*/dist/**"]
+}

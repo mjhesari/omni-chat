@@ -7,8 +7,10 @@ import {
   connectionCandidate,
   publicConnection,
   saveConnection,
+  sharedConnectionPointer,
 } from "@/lib/server/connection-settings";
 import { AdapterError } from "@/lib/adapters/errors";
+import { saveAdoptedConnection } from "@/lib/server/agent/profile";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
@@ -31,9 +33,14 @@ export async function POST(request: Request) {
       throw new AdapterError("invalid_request");
     const input = await readJsonBounded(request.body, 20000, request.signal);
     if (new URL(request.url).searchParams.get("test") !== "1")
-      return Response.json(saveConnection(input), {
-        headers: { "Cache-Control": "no-store" },
-      });
+      return Response.json(
+        sharedConnectionPointer()
+          ? await saveAdoptedConnection(request, input)
+          : saveConnection(input),
+        {
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
     const candidate = connectionCandidate(input);
     const signal = AbortSignal.any([
       request.signal,

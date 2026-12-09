@@ -33,6 +33,11 @@ test("native reader denies parent replacement, hardlinks, nonregular data and ig
     fs.mkdirSync(path.join(f.root, "nested"));
     fs.writeFileSync(path.join(f.root, "nested", "ok.txt"), "SAFE");
     const files = new WorkspaceFiles(registerRoot(f.root, f.state));
+    fs.writeFileSync(
+      path.join(f.root, ".npmrc"),
+      "//registry.example/:_authToken=PRIVATE_FIXTURE",
+    );
+    await assert.rejects(files.read(".npmrc"));
     assert.equal((await files.read("nested/ok.txt")).content, "SAFE");
     fs.renameSync(path.join(f.root, "nested"), path.join(f.root, "before"));
     fs.symlinkSync(outside, path.join(f.root, "nested"), "dir");

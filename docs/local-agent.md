@@ -1,10 +1,10 @@
-# Local Agent — M1
+# Local Agent — M1 + M2 + M3 source
 
-M1 adds a local, read-only workspace connection. `/projects` lists an explicitly registered workspace, previews permitted UTF-8 files and performs bounded literal search. `/agent/[taskId]` observes a deterministic structure inspection with durable events. **Inspection does not call a model.** General chat and OmniRoute management remain separate.
+`/projects` pairs an explicitly registered read-only workspace, previews permitted text and searches files. **Inspect project structure** stays deterministic and makes no model request. M2's separate **Ask your project** panel runs a bounded OmniRoute model/tool loop. Both modes persist task events at `/agent/[taskId]`. General chat and OmniRoute management remain separate workflows.
 
 ## Start
 
-The Web App and Agent must run under the same OS user on the same computer. The tested runtime is Node **26.5.1 on macOS/arm64**. The runtime accepts Node `>=26.5.1 <27` on macOS/Linux; Linux has not been tested. Windows, hosted domains, remote workspaces and packaged installers are unsupported in M1. Building the Agent requires `cc` (for example, Apple Command Line Tools). Normal Next builds compile only the shared protocol and do not require the C helper.
+The Web App and Agent must run under the same OS user on the same computer. The tested runtime is Node **26.5.1 on macOS/arm64**. The runtime accepts Node `>=26.5.1 <27` on macOS/Linux; Linux has not been tested. Windows, hosted domains, remote workspaces and packaged installers are unsupported. Building the Agent requires `cc` (for example, Apple Command Line Tools). Normal Next builds compile protocol/client packages and do not require the engine/C helper.
 
 From the OmniDesk directory:
 
@@ -27,14 +27,37 @@ npm run agent -- --workspace "/path/to/existing/project" --origin "http://127.0.
 
 The origin must match scheme, host and port exactly. `localhost` and `127.0.0.1` are different origins. Keep Next loopback-bound. The runtime binds an ephemeral IPv4 loopback port; there is no browser-editable runtime URL.
 
+## Ask your project — M2
+
+After updating, rebuild and restart the Agent and Web App. The Agent upgrades its own SQLite v1 schema to v3 under the existing singleton lock (M2 added mode/details in v2; M3 adds an independent control revision); chat storage is not migrated. Older binaries reject v3 state, so back up private state before any planned downgrade.
+
+1. Configure OmniRoute in **Settings → Connection** and pair this browser as above.
+2. In **Ask your project**, choose **Enable shared Agent connection**. Review the destination, input/output limits and profile action in the terminal; type `APPROVE` to adopt. This does not start inference or send workspace text.
+3. Select an independent model. Accept the small synthetic tool-check cost and click **Check tool support**. This performs at most two inference requests, requires a valid tool/result round trip and sends no project files. Unknown/failed models cannot start a task; combos remain blocked because their fallback envelope is unproven.
+4. If the ID is absent from public discovery, open **Independent model missing?** and enter its exact ID. For example, the user-selected `groq/openai/gpt-oss-20b` passed the real synthetic tests but was absent from the observed public list. This explicit route checks the current management inventory, requires another terminal approval for that exact model, then performs the same synthetic check. It requires management read access and never changes OmniRoute's visibility settings. A verified operator entry is private capability evidence, not a second catalog; management availability is rechecked before a task.
+5. Enter a question, explicitly allow bounded permitted workspace excerpts to reach that model, then choose **Start read-only task**. No file is attached automatically. The model may invoke only `workspace_list`, `workspace_read`, `workspace_search`.
+6. Observe safe tool names/status, streamed plain-text answer and failure/cancel states. **Cancel inspection** currently stops either task mode. Reload/refresh replays existing events without another inference request; leaving the page alone does not cancel the independently running task.
+
+Model text is displayed as escaped plain text, including any Markdown syntax; rich agent Markdown rendering is not implemented. Tool results carry relative source path, line range, SHA-256 of observed file bytes and a truncation flag. Directory/search results are bounded and labeled untrusted. Repository text cannot grant another capability.
+
+M2 limits are 24,000 serialized context characters (not a token estimate), 1,024 requested output tokens per turn, 6 model turns, 12 tool calls total, 4 per turn and 120 seconds per task. Read excerpts are at most 200 lines/8,000 characters; directory results at most 100 entries. Context exhaustion stops visibly; no hidden summary or transcript truncation is performed. Output projection holds a small tail for known-credential redaction; short answers may appear only at turn completion. No automatic retry or fallback model is selected.
+
+## Shared connection ownership
+
+Before adoption, existing app/environment connection behavior is unchanged. Adoption writes one canonical owner-only `gateway-profile.json` under Agent state. The app connection file becomes a private v2 pointer to it; credentials are not copied into browser storage or SQLite. The runtime is the sole canonical writer. Next can read this profile for general chat/management when the Agent is stopped, but adopted connection saves require a paired session, a running Agent and local terminal approval. Inference-only profile data reaches the engine; management credentials remain in operator-side configuration/lookup code.
+
+Profile changes generate a new revision and invalidate prior model evidence. Evidence is also bound to the client adapter's tool-contract version. A task pins its revision and checks it before another model/tool round. Current in-flight requests may finish, but no subsequent round proceeds with a changed profile. Every later task still needs explicit workspace-context consent.
+
+Adoption is staged: the runtime first prepares an inactive profile; Next atomically replaces its legacy file with the pointer; a commit activates model tasks. A crash before pointer replacement leaves legacy settings authoritative and the prepared profile inactive. If the pointer was written but commit failed, retry **Enable shared Agent connection** to commit that same profile. A concurrent legacy settings change produces a conflict instead of silently adopting stale settings. No automatic backup containing duplicate credentials is retained. **Do not remove the adopted canonical profile as a routine reset:** the pointer depends on it; preserve a private backup or consciously reconfigure the connection first.
+
 ## Stop, revoke and recover
 
 - Type `PAIR` in the Agent terminal to generate another code; a new code invalidates the preceding challenge. After a rejected attempt, generate a fresh code. Failed redemption is rate limited to five attempts per minute.
 - **Disconnect** in the browser revokes that client's grant when the runtime is reachable and clears the BFF session's grant. If the runtime is unreachable, the request reports failure and clears local credentials; use `REVOKE` in the runtime terminal to guarantee runtime-side revocation.
 - Type `REVOKE` to revoke all runtime grants and interrupt their active inspection. Ctrl+C stops the runtime and its owned helpers.
-- Runtime restart preserves IDs, grants and task events for the same registered root. Queued/running inspections become `interrupted`; they never restart automatically. A surviving BFF can rediscover the new port/channel key. A Next process restart loses in-memory grants and requires pairing again.
+- Runtime restart preserves IDs, grants, shared profile, revision-scoped model evidence and task events for the same registered root. Queued/running tasks become `interrupted`; they never restart automatically. A surviving BFF can rediscover the new port/channel key. A Next process restart loses in-memory grants and requires pairing again.
 - One private state directory belongs to one registered canonical root/device/inode identity. To choose a different workspace, stop the runtime and use a **different private state directory**. M1 does not create roots or offer a workspace-change API.
-- M1 has no task-history listing or resumable execution. Keep the inspection URL to revisit saved events after pairing. A new paired client for the same root may observe saved tasks; only the original client may cancel its task.
+- M1 has no task-history listing or resumable execution. Keep the inspection URL to revisit saved events after pairing. A new paired client for the same root may observe saved tasks; the current controller may cancel. Another paired client must explicitly take control using the independent CAS control revision first.
 
 The default private directory is `~/.omnidesk-agent`. Set `OMNIDESK_AGENT_HOME` to the same absolute path in **both processes**, or use Agent `--state-dir` with the matching Web App variable. Do not put state inside the selected workspace or put a workspace inside state. State must be owned by the current user, mode `0700`; discovery/channel key are `0600`. A kernel lock prevents two runtimes sharing state and releases after a hard crash. Never publish or commit this directory. To reset, stop the runtime before removing its private state; this deletes its task history and grant hashes.
 
@@ -47,6 +70,7 @@ flowchart LR
   Runtime --> Store[Private SQLite: tasks/events/grant hashes]
   Runtime --> Reader[Fixed descriptor-relative native reader]
   Reader --> Workspace[One registered read-only workspace]
+  Runtime -->|Consented bounded context| Gateway[OmniRoute model gateway]
 ```
 
 The browser receives no runtime access/refresh bearer, channel key or absolute root. An HttpOnly, SameSite=Strict cookie identifies a bounded in-memory BFF session. Writes require exact Origin and a session CSRF token. Successful pairing rotates cookie and CSRF. Runtime requests require a private-channel HMAC with fresh timestamp/nonce plus an access grant for protected workspace/task data. The BFF validates a nonce-bound runtime response proof. Credentials remain in server memory/private files; SQLite stores grant hashes only.
@@ -70,9 +94,9 @@ Project reads traverse each parent through held directory descriptors with `open
 | BFF | Up to 200 sessions, 8-hour absolute/30-minute idle limit; single local Next process; memory-only grants |
 | Retention | Durable task/event/command receipts and hashes have no automatic pruning in M1; private state also stores the canonical root |
 
-Known token forms are redacted from text previews/search. Exclusions and this narrow redaction are not comprehensive secret detection: allowed source files may contain sensitive text. M1 sends no project text to OmniRoute or any model. Do not treat partial `.gitignore` handling as an independent secret boundary.
+Known token forms are redacted from text previews/search; model context additionally removes the adopted inference/management key values. Common credential stores such as `.npmrc`, `.netrc`, `.docker`, `.kube`, `.azure`, `.gnupg`, `.envrc` and `.direnv` are excluded. This remains best-effort filtering: allowed source files may contain sensitive text. M2 sends permitted excerpts only after explicit task consent. Do not treat partial `.gitignore` handling as an independent secret boundary.
 
-An approval prompt remains pending in the terminal until answered; the BFF pairing request times out after 120 seconds. If it timed out, answer `DENY`, generate `PAIR` and retry. Automatic reconnect/backoff, task checkpoint resume, context assembly, model tool calling, reviewed patches, terminal execution and IDE clients belong to later milestones.
+CLI approval prompts expire after 110 seconds. Pairing/BFF adoption waits at most 120 seconds; model probes also have a bounded deadline, so approve promptly. If a browser operation timed out, do not approve its stale prompt; answer `DENY` and retry explicitly. `REVOKE` cancels a pending confirmation and revokes grants immediately. Automatic reconnect/backoff, checkpoint resume, reviewed patches, terminal execution and IDE clients remain later work.
 
 ## API and source map
 
@@ -93,11 +117,14 @@ Browser prefix: `/api/agent/v1`. Native prefix: `/v1` (except `/health`). Browse
 
 Errors are `{error:{code}}`: `invalid_request` 400, `unauthorized` 401, `forbidden` 403, `conflict`/`busy` 409, `limit_exceeded` 413, `unavailable` 503. No generic URL, absolute-path, model or command proxy exists.
 
+M2 adds authenticated `GET /gateway`, `POST /gateway/adopt` (`{revision}` from saved app settings), `POST /gateway/probe` (`{modelId,revision,consent:true,operatorSelected?:true}`). The BFF never accepts gateway keys/URLs in these bodies. Native-only profile preparation/commit/update routes are fixed and locally approved; browser connection saves delegate through existing `/api/connection`. A read task's start body is `{type:"task.start",mode:"read",modelId,profileRevision,prompt,allowWorkspaceContext:true}`. New safe events are `assistant.delta`, `tool.started`, `tool.completed`, `task.error`; snapshots include read mode/model/revision/prompt/answer. New errors: `model_unverified` 409, `context_limit` 413, `invalid_model_response` 502, `gateway_error` 503. Raw provider errors/reasoning/transcripts are not exposed.
+
 - Wire decoders: `packages/agent-protocol/index.ts` (the implemented subset; the full architecture protocol remains a proposal).
 - Runtime/CLI: `packages/local-agent/{server,cli,runtime}.ts`; auth: `auth/grants.ts`; storage schema/recovery: `storage/sqlite.ts`; kernel lock: `storage/lock.ts`; workspace policy: `workspace/files.ts`; OS helper: `native/reader.c`.
 - BFF: `lib/server/agent/{handler,session,discovery,runtime-client}.ts`, `app/api/agent/v1/[...segments]/route.ts`.
 - UI/adapter: `features/agent/`, `lib/adapters/agent.ts`, `app/(workspace)/{projects,agent/[taskId]}/page.tsx`.
-- SQLite schema v1: `meta`, `grants`, `spent`, `tasks`, `events`, `commands`; task→events and grant→spent relationships, transactional receipts/events. Newer schema versions fail closed. No existing chat database is migrated.
+- SQLite schema v2: existing tables and relationships remain; tasks add `mode` and bounded JSON `details`. Model evidence lives in revision-keyed `meta` records. Raw model transcripts/tool results remain memory-only; safe answer/events persist. Newer schema versions fail closed. No existing chat database is migrated.
+- Portable model/client code: `packages/omniroute-client/`; Node-only profile/operator entries are separated from portable framing/transport. Portable serial engine and fixed schemas: `packages/agent-engine/`; runtime composition/tools: `packages/local-agent/model/`.
 
 ## Verify
 
@@ -108,4 +135,83 @@ npm run build
 npm run test:agent:ui
 ```
 
-Agent tests use owned temporary roots/state and synthetic content. Browser fixtures use app port `3015`, control port `20241` and an ephemeral runtime port. Test-only code/approval helpers are not imported into production. Install the project's Playwright Chromium once if needed. See [M1 evidence](phase-1-architecture/m1-report.md) for verification status and deferred scope.
+Agent tests run serially against owned temporary roots/state so fixture load does not compete with the unchanged three-second native-reader limit. Browser fixtures use app port `3015`, control port `20241`, ephemeral runtime/model-gateway ports. Test-only code/approval helpers are not imported into production. Install the project's Playwright Chromium once if needed. See historical [M1 evidence](phase-1-architecture/m1-report.md) and current [M2 evidence](phase-1-architecture/m2-report.md).
+
+Optional explicit synthetic probe, with no persistent capability grant or project-file access:
+
+```sh
+node scripts/probe-agent-model.mjs --model "provider/model" --consent
+# For an explicitly selected management-visible direct model absent from public discovery:
+node scripts/probe-agent-model.mjs --model "provider/model" --consent --operator-selected
+```
+
+Each successful invocation consumes two small inference requests. It uses saved server configuration, prints only safe status/model metadata and does not populate the real runtime's capability cache. The normal UI check/terminal approval is still required for runtime activation.
+
+## IDE adapter — M3 source preview
+
+See [IDE installation and manual smoke checks](../packages/ide-extension/README.md) and [M3 implementation/validation status](phase-1-architecture/m3-report.md). Build/restart the Agent after updating. IDE uses the same registered workspace/profile and private signed transport without Next; secrets stay in Extension Host/SecretStorage. Web → Projects lists shared recent tasks; opening a task only replays state. Explicit control takeover changes the current owner without starting another model request.
+
+M3 adds authenticated native-only `POST /v1/workspace/bind` with `{root}` (canonical registered path identity match) and `GET /v1/tasks?workspaceId=<uuid>` returning `{tasks:[{taskId,workspaceId,mode,status}]}` (last 50). Only task listing is exposed through the existing Web BFF, with its session authorization. Snapshot adds `controlRevision`/viewer-relative `canControl`; `task.acquire-control` accepts `{taskId,expectedControlRevision}` and records a `task.control` event. Optional `contextRefs` on read start contains relative path, SHA-256 and bounded line range, never editor bytes. SQLite schema is v3; no chat schema change. Timed renewable leases/resume remain M6.
+
+No extension/VSIX/runtime behavioral checks were run during M3 under the new AGENTS verification rule; prior M1/M2 tests are not evidence for M3. No model probe, real workspace registration or profile adoption was performed automatically.
+
+## Reviewed file proposals — M4
+
+Build/restart the Agent after this update (`npm run build:agent`). SQLite migrates to **v4** under its existing lock; older binaries reject this schema. Back up private state before any intended downgrade. The default remains read/proposal-only. To enable individual effects, start locally:
+
+```sh
+npm run agent -- --workspace "/path/to/project" --origin "http://127.0.0.1:3011" --file-changes reviewed
+```
+
+1. In Web → Projects, explicitly allow **file-change proposals**, or choose the proposal task mode in the IDE native picker. Unknown/combo models remain blocked by the existing evidence policy. This grants proposal capability only.
+2. Start a question with the existing context consent. Model tools can store up to eight immutable single-file proposals. No file changes while inference runs.
+3. After the model completes, review exact before/after and line diff on its task page, or IDE → **Review file changes** using the native diff editor. Refresh shared task/proposal state as needed.
+4. Current controller may reject, or approve an exact digest/control revision. Takeover requires a fresh decision by the new controller; an in-flight old approval is invalidated. Delete has a distinct explicit confirmation. Save/close affected buffers in **all** editors.
+5. Review the escaped path/operation/hashes/digest in the Agent terminal and type `APPROVE` or `DENY`. Rechecks enforce current grant/profile/control, ten-minute expiry, clean/fresh IDE reports and exact on-disk preimage. A repeat decision cannot apply twice.
+6. Inspect applied/conflict/interrupted state. Never replay interrupted effects; inspect the actual disk image, then request a fresh reviewed proposal for repair/rollback. There is no automatic multi-file transaction, rollback or model continuation.
+
+Only UTF-8 files up to 32 KiB per image, existing parents and permitted non-hidden paths are supported; binary, symlink/hardlink, BOM, ignored/sensitive and instruction files are refused. Ordinary mode bits are retained, but replacement does not preserve ACLs/xattrs/inode identity. See the [M4 security limits](phase-1-architecture/m4-report.md), including the final external-writer race and cooperative IDE guard boundary.
+
+Registered IDE guards persist. A dirty target or report older than 30 seconds fails closed. Reconnect the same IDE and report clean buffers; if an IDE session is gone, save/close **every** affected editor first and explicitly type `CLEAR_EDITORS` in the terminal. This overrides remembered guards and does not approve a file change.
+
+New APIs (native bearer/HMAC; Web equivalents retain session/CSRF):
+
+| Route | Contract |
+| --- | --- |
+| GET `/v1/changes?taskId=<uuid>` | `{proposals:ChangeProposal[],applyEnabled:boolean}`; exact images only for this registered workspace |
+| POST `/v1/changes/decide` | `{proposalId,digest,expectedControlRevision,decision:"approve"\|"reject",confirmDelete:boolean}`; terminal approval required for enabled apply |
+| POST `/v1/editor-state` | Native host only: `{dirty:string[]}` relative paths; no BFF/webview bridge |
+
+`change.proposed` / `change.resolved` events contain proposal IDs; fetch the safe artifact list separately. `readOnly:true` in the legacy workspace browse projection still describes direct tree/file/search tools; it is not an apply capability. `/changes` reports actual apply enablement. No write endpoint accepts bytes from a browser/IDE decision body.
+
+## Isolated tests and builds — M5
+
+Build/restart the updated Agent; private runtime schema is now **v5**. Executor is disabled unless all native operator flags are supplied:
+
+```sh
+npm run agent -- --workspace "/path/to/project" --origin "http://127.0.0.1:3011" \
+  --docker-executable "/absolute/path/to/docker" \
+  --docker-socket "/absolute/path/to/local-docker.sock" \
+  --executor-image "sha256:<full-existing-local-image-id>"
+```
+
+Image must already exist locally, be Linux, have `/usr/local/bin/node` (and `/usr/local/bin/npm` for npm profiles), have no declared volumes and pass the documented public-ENV allowlist. Use a trusted image without baked credentials. No automatic image pull/build, dependency install, registry login or Docker settings change occurs. The socket must be local Unix; browser/model cannot configure it. Docker access itself is privileged native authority. `--file-changes reviewed` is separately required to apply any later artifact proposal.
+
+1. Opt into **isolated test/build proposals** in Web → Projects, or choose that task mode in IDE. Model may propose `node --test`, `npm run test` or `npm run build`, with no custom arguments/environment/cwd.
+2. Once its task completes, review exact command, full pinned image ID, filtered snapshot digest, selected/omitted file counts and limits. Approve in the current client/controller, then `APPROVE` in the Agent terminal. If Docker/image is unavailable or source changed, execution fails closed.
+3. Output and exit result appear in Web's isolated-execution section and IDE → **Review command execution** / **OmniDesk · Isolated execution** output. Output is untrusted text, not a host terminal or model reasoning. Refresh artifact proposals after completion. Cancellation removes the owned container; revoke stops owned execution as well.
+4. Any collected source modifications need a new M4 diff review/approval; the container never mounts the live root. Missing outputs are only interpreted as deletions when collection reports no omissions. Unknown/interrupted outcomes are never replayed.
+
+The source copy excludes ignored/sensitive/hidden/unsupported/known-secret files and dependencies; at most 128 UTF-8 files, 32 KiB/file and 1 MiB total. Snapshot is not a full checkout. The fixed copy runs in noexec tmpfs with no network/mounts, nonroot/read-only rootfs/no capabilities, 1 CPU, 256 MiB memory+swap, 64 PIDs, 60 seconds and 32,768 output characters. No automatic offline dependency cache is prepared. Native/executable workspace binaries, large repos/builds and ordinary Next projects requiring omitted dependencies may fail; this milestone does not claim all builds work.
+
+New endpoints (native HMAC/bearer; matching BFF routes retain session and CSRF):
+
+| Route | Contract |
+| --- | --- |
+| GET `/v1/executor` | Safe availability/profile/image/limit metadata; no socket, CLI path or credentials |
+| GET `/v1/executions?taskId=<uuid>` | Up to four command artifacts with output/status/exit and M4 artifact IDs |
+| POST `/v1/executions/decide` | `{executionId,digest,expectedControlRevision,decision:"approve"\|"reject"\|"cancel"}` |
+
+Startup marks recorded running executions interrupted and attempts cleanup only of their recorded owned container names. If Docker cleanup cannot be confirmed, inspect/remove that specific `omnidesk-<execution-id>` container manually; never prune unrelated Docker state. See [M5 report](phase-1-architecture/m5-report.md) for evidence, residual trust boundaries and unverified editor behavior.
+
+M5 final evidence: static checks, Agent build, focused synthetic regressions and two real temporary-container cases completed without remaining failures. The real fixture included a dependency-free npm build; it does not establish support for arbitrary Next builds requiring excluded dependencies. [Full evidence and image identity](phase-1-architecture/m5-report.md).

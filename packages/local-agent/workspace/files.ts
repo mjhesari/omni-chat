@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { AgentError, type TreeEntry } from "@omnidesk/agent-protocol";
+import { createHash } from "node:crypto";
 export interface RootIdentity {
   path: string;
   dev: string;
@@ -39,6 +40,16 @@ const denied = new Set([
   ".svn",
   ".ssh",
   ".aws",
+  ".npmrc",
+  ".netrc",
+  ".pypirc",
+  ".git-credentials",
+  ".docker",
+  ".kube",
+  ".azure",
+  ".gnupg",
+  ".envrc",
+  ".direnv",
   ".codex",
   ".agents",
   ".omnidesk",
@@ -199,6 +210,35 @@ export class WorkspaceFiles {
     if (entries.length > 500) throw new AgentError("limit_exceeded");
     return entries;
   }
+  async authorizeChange(relative: string, signal?: AbortSignal) {
+    validatePath(relative);
+    // Policy/instruction/config files can change authority and are excluded from mutations.
+    if (
+      /[\u202a-\u202e\u2066-\u2069]/.test(relative) ||
+      !permitted(relative) ||
+      relative
+        .split("/")
+        .some(
+          (p) => p.startsWith(".") || /^(?:AGENTS|CLAUDE|GEMINI)\.md$/i.test(p),
+        ) ||
+      (await this.ignored(signal)).some((rule) => rule(relative))
+    )
+      throw new AgentError("forbidden");
+  }
+  async exactText(relative: string, signal?: AbortSignal) {
+    await this.authorizeChange(relative, signal);
+    const bytes = await anchored(this.root, "read", relative, signal);
+    if (bytes.length > 32768) throw new AgentError("limit_exceeded");
+    let content: string;
+    try {
+      content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      throw new AgentError("forbidden");
+    }
+    if (content.includes("\0") || !bytes.equals(Buffer.from(content, "utf8")))
+      throw new AgentError("forbidden");
+    return content;
+  }
   async read(relative: string, signal?: AbortSignal) {
     validatePath(relative);
     if (
@@ -216,6 +256,7 @@ export class WorkspaceFiles {
     if (content.includes("\0")) throw new AgentError("forbidden");
     return {
       path: relative,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
       content: content
         .replace(/\b(?:sk-|oma_)[A-Za-z0-9_-]{8,}\b/g, "[redacted]")
         .replace(/Bearer\s+[^\s"<>]+/gi, "Bearer [redacted]"),

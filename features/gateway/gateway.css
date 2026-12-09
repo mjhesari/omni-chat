@@ -6,11 +6,11 @@
   display: flex;
   align-items: start;
   gap: 10px;
-  border: 1px solid #493262;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #1b1628;
+  background: var(--surface);
   padding: 14px 18px;
-  color: #baa7d5;
+  color: var(--accent);
   font-size: 0.8125rem;
   line-height: 1.9;
   margin-bottom: 24px;
@@ -18,13 +18,13 @@
 .gateway-mock-notice > svg {
   flex-shrink: 0;
   margin-top: 3px;
-  color: #c3a0f4;
+  color: var(--accent);
 }
 .gateway-mock-notice p {
   margin: 0;
 }
 .gateway-mock-notice strong {
-  color: #d6c2f4;
+  color: var(--accent);
   font-weight: 500;
   margin-inline-end: 6px;
 }
@@ -40,7 +40,7 @@
 .connection-form-card,
 .connection-guidance {
   border: 1px solid var(--border);
-  background: #101624;
+  background: var(--surface);
   border-radius: 12px;
   min-width: 0;
 }
@@ -57,10 +57,10 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  background: #21192f;
-  border: 1px solid #45315b;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  color: #b79ada;
+  color: var(--accent);
   flex-shrink: 0;
 }
 .gateway-result-heading > div {
@@ -117,19 +117,19 @@
   align-items: center;
   gap: 7px;
   font-size: 0.8125rem;
-  color: #bfa4e8;
+  color: var(--accent);
   margin-top: 22px;
   border-radius: 4px;
 }
 .gateway-text-link:hover {
-  color: #ddc5ff;
+  color: var(--accent);
 }
 .gateway-test-card {
   padding: 24px;
 }
 .section-eyebrow {
   font-size: 0.75rem;
-  color: #b49acb;
+  color: var(--text-secondary);
 }
 .gateway-test-card h2 {
   font-size: 1.0625rem;
@@ -156,7 +156,7 @@
   gap: 7px;
   flex: 1;
   min-width: 160px;
-  color: #b6c2d3;
+  color: var(--text-secondary);
   font-size: 0.75rem;
 }
 .simulation-field select {
@@ -188,7 +188,7 @@
   gap: 7px;
   width: 100%;
   font-size: 0.75rem;
-  color: #c4a7ea;
+  color: var(--accent);
 }
 .gateway-checking-text svg {
   flex-shrink: 0;
@@ -219,19 +219,19 @@
   padding: 20px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #101624;
+  background: var(--surface);
 }
 .gateway-stat-card > div {
   display: flex;
   align-items: start;
   justify-content: space-between;
   gap: 12px;
-  color: #b7c2d2;
+  color: var(--text-secondary);
   font-size: 0.8125rem;
 }
 .gateway-stat-card svg {
   flex-shrink: 0;
-  color: #ae96c9;
+  color: var(--text-secondary);
   margin-top: 2px;
 }
 .gateway-stat-card > strong {
@@ -252,7 +252,7 @@
   height: 32px;
   margin: 22px 0 16px;
   border-radius: 5px;
-  background: #273046;
+  background: var(--border);
   animation: gateway-pulse 1s ease-in-out infinite alternate;
 }
 .gateway-data-grid {
@@ -286,14 +286,14 @@
   font-size: 0.8125rem;
 }
 .gateway-section-state > svg {
-  color: #a68abb;
+  color: var(--text-secondary);
   margin-bottom: 4px;
 }
 .gateway-section-state h3 {
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 450;
-  color: #c4ccda;
+  color: var(--text-secondary);
 }
 .gateway-section-state p {
   margin: 0;
@@ -329,7 +329,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-raised);
-  color: #c4cddd;
+  color: var(--text-secondary);
   font-family: Arial, sans-serif;
   flex-shrink: 0;
 }
@@ -385,9 +385,9 @@
 }
 .provider-model-tags > span {
   font-size: 0.75rem;
-  color: #b9a3d7;
-  background: #21182e;
-  border: 1px solid #3d2e4f;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 2px 7px;
 }
@@ -412,7 +412,7 @@
   color: #d3b176;
 }
 .gateway-activity h3 {
-  color: #d1dae6;
+  color: var(--text);
   font-size: 0.875rem;
   font-weight: 450;
   margin: 0 0 6px;
@@ -424,7 +424,7 @@
   margin: 0 0 10px;
 }
 .gateway-activity time {
-  color: #a292b6;
+  color: var(--text-secondary);
   font-size: 0.75rem;
 }
 .connection-page-grid {
@@ -466,7 +466,7 @@
   display: flex;
   align-items: start;
   gap: 7px;
-  color: #bca3dc;
+  color: var(--accent);
   font-size: 0.8125rem;
   line-height: 1.9;
   margin: 0;
@@ -502,7 +502,7 @@
   margin: 0 0 18px;
 }
 .connection-guidance h2 svg {
-  color: #b49acf;
+  color: var(--accent);
 }
 .connection-guidance ul {
   list-style: disc;
@@ -529,7 +529,7 @@
   display: block;
 }
 .gateway-card:hover {
-  border-color: #5c407c;
+  border-color: var(--border-strong);
 }
 .gateway-card-title span {
   min-width: 0;
@@ -538,9 +538,9 @@
   white-space: nowrap;
 }
 .status-checking {
-  color: #c9acef;
-  border-color: #584072;
-  background: #251c36;
+  color: var(--accent);
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
 }
 .status-checking svg {
   animation: gateway-spin 1s linear infinite;

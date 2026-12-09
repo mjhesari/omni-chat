@@ -15,7 +15,7 @@ Persian RTL and English LTR are available under **Settings → General → Inter
 
 See [connection and language settings](docs/settings-and-language.md), [live chat](docs/live-chat.md), [live management](docs/live-management.md) and [the management plan](docs/management-plan.md).
 
-The new `/projects` page pairs with a separately launched, read-only Local Agent. It supports one selected workspace, text preview/search and durable structure inspections. See [Local Agent setup and boundaries](docs/local-agent.md). M1 does not yet use an AI model, change project files or execute project commands.
+The `/projects` page pairs with a separately launched Local Agent whose default capabilities are read/proposal-only. It supports one selected workspace, preview/search, deterministic inspection and M2 model-driven questions through OmniRoute. Model tasks use verified tools, bounded context and explicit egress consent; M5 adds explicitly confirmed isolated Node/npm test/build profiles, disabled without native Docker/image configuration. See [M5 scope and setup](docs/phase-1-architecture/m5-report.md). M4 adds opted-in proposals and individually reviewed file changes, defaulting to apply-disabled. See [M4 scope and limits](docs/phase-1-architecture/m4-report.md). See [Local Agent setup and boundaries](docs/local-agent.md) and [M2 evidence](docs/phase-1-architecture/m2-report.md). M3 adds the [IDE adapter source preview](packages/ide-extension/README.md), shared task discovery/control and saved context references; editor/VSIX execution is still unverified. See the [M3 report](docs/phase-1-architecture/m3-report.md).
 
 ## Validation
 

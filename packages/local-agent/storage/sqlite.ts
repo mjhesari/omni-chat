@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import {
   AgentError,
   PROTOCOL,
+  CONTROL_LEASE_MS,
   type TaskSnapshot,
   type AgentEvent,
 } from "@omnidesk/agent-protocol";
@@ -12,7 +13,7 @@ export class Store {
     this.db = new DatabaseSync(filename);
     try {
       const version = this.db.prepare("PRAGMA user_version").get();
-      if (Number(version?.user_version) > 1) {
+      if (Number(version?.user_version) > 6) {
         throw new AgentError("unavailable");
       }
       this.db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
@@ -22,7 +23,40 @@ export class Store {
    CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,workspace TEXT,owner TEXT,status TEXT,revision INTEGER,count INTEGER DEFAULT 0);
    CREATE TABLE IF NOT EXISTS events(task TEXT REFERENCES tasks(id),seq INTEGER,data TEXT,PRIMARY KEY(task,seq));
    CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY,actor TEXT,digest TEXT,receipt TEXT);
-   PRAGMA user_version=1;`);
+   `);
+      if (Number(version?.user_version) < 2)
+        this.db.exec(`BEGIN IMMEDIATE;
+        ALTER TABLE tasks ADD COLUMN mode TEXT NOT NULL DEFAULT 'inspect';
+        ALTER TABLE tasks ADD COLUMN details TEXT NOT NULL DEFAULT '{}';
+        PRAGMA user_version=2; COMMIT;`);
+      if (Number(version?.user_version) < 3)
+        this.db.exec(`BEGIN IMMEDIATE;
+        ALTER TABLE tasks ADD COLUMN control_revision INTEGER NOT NULL DEFAULT 0;
+        PRAGMA user_version=3; COMMIT;`);
+      if (Number(version?.user_version) < 4)
+        this.db.exec(`BEGIN IMMEDIATE;
+        CREATE TABLE proposals(id TEXT PRIMARY KEY,task TEXT REFERENCES tasks(id),digest TEXT UNIQUE,data TEXT NOT NULL,status TEXT NOT NULL);
+        CREATE TABLE change_journal(proposal TEXT PRIMARY KEY REFERENCES proposals(id),state TEXT NOT NULL,receipt TEXT);
+        CREATE TABLE editor_guards(actor TEXT PRIMARY KEY,seen INTEGER NOT NULL,dirty TEXT NOT NULL);
+        PRAGMA user_version=4; COMMIT;`);
+      if (Number(version?.user_version) < 5)
+        this.db.exec(`BEGIN IMMEDIATE;
+        CREATE TABLE executions(id TEXT PRIMARY KEY,task TEXT REFERENCES tasks(id),digest TEXT UNIQUE,data TEXT NOT NULL,snapshot TEXT NOT NULL,status TEXT NOT NULL,container TEXT);
+        PRAGMA user_version=5; COMMIT;`);
+      if(Number(version?.user_version)<6)this.db.exec(`BEGIN IMMEDIATE;
+        ALTER TABLE tasks ADD COLUMN lease_expires INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE task_budgets(root TEXT PRIMARY KEY,attempts INTEGER NOT NULL,requests INTEGER NOT NULL,tools INTEGER NOT NULL,output INTEGER NOT NULL);
+        CREATE TABLE task_recovery(task TEXT PRIMARY KEY REFERENCES tasks(id),root TEXT REFERENCES task_budgets(root),attempt INTEGER NOT NULL,parent TEXT,checkpoint TEXT,revision INTEGER NOT NULL DEFAULT 0,consumed TEXT);
+        CREATE TABLE reconciliations(task TEXT PRIMARY KEY REFERENCES tasks(id),at INTEGER NOT NULL);
+        PRAGMA user_version=6; COMMIT;`);
+      this.db.exec("UPDATE tasks SET lease_expires=0,control_revision=control_revision+1 WHERE lease_expires>0");
+      this.db.exec(
+        "UPDATE executions SET status='interrupted' WHERE status='running'",
+      );
+      // Unknown outcomes require reconciliation; never retry a mutation after restart.
+      this.db.exec(
+        "UPDATE proposals SET status='interrupted' WHERE status='applying'; UPDATE change_journal SET state='interrupted' WHERE state='applying'",
+      );
       for (const row of this.db
         .prepare("SELECT id FROM tasks WHERE status IN ('queued','running')")
         .all())
@@ -55,14 +89,19 @@ export class Store {
     const last = this.db
       .prepare("SELECT MAX(seq) AS n FROM events WHERE task=?")
       .get(id);
+    const recovery=this.db.prepare("SELECT attempt,parent FROM task_recovery WHERE task=?").get(id);
     return {
+      ...(recovery?{attempt:Number(recovery.attempt),...(recovery.parent?{resumedFrom:String(recovery.parent)}:{})}:{}),
       taskId: id,
       workspaceId: String(row.workspace),
       status: String(row.status) as TaskSnapshot["status"],
       revision: Number(row.revision),
       entryCount: Number(row.count),
       latestSeq: Number(last?.n ?? 0),
-      mode: "inspect",
+      mode: row.mode as TaskSnapshot["mode"],
+      controlRevision: Number(row.control_revision),
+      leaseExpiresAt:Number(row.lease_expires),
+      ...(row.mode === "read" ? JSON.parse(String(row.details)) : {}),
     };
   }
   append(id: string, body: AgentEvent["body"]) {
@@ -87,15 +126,53 @@ export class Store {
       this.append(id, { type: "task.status", status });
     });
   }
-  create(workspace: string, owner: string) {
+  create(
+    workspace: string,
+    owner: string,
+    details?: {
+      modelId: string;
+      profileRevision: string;
+      prompt: string;
+      contextRefs?: TaskSnapshot["contextRefs"];
+      allowChangeProposals?: boolean;
+      allowCommandProposals?: boolean;
+    },
+  ) {
     const id = randomUUID();
     this.db
       .prepare(
-        "INSERT INTO tasks(id,workspace,owner,status,revision) VALUES (?,?,?,?,?)",
+        "INSERT INTO tasks(id,workspace,owner,status,revision,mode,details,lease_expires) VALUES (?,?,?,?,?,?,?,?)",
       )
-      .run(id, workspace, owner, "queued", 0);
+      .run(
+        id,
+        workspace,
+        owner,
+        "queued",
+        0,
+        details ? "read" : "inspect",
+        JSON.stringify(details ? { ...details, answer: "" } : {}),
+        Date.now()+CONTROL_LEASE_MS,
+      );
     this.append(id, { type: "task.status", status: "queued" });
     return id;
+  }
+  answer(id: string, text: string) {
+    this.transaction(() => {
+      const task = this.snapshot(id);
+      const details = {
+        modelId: task.modelId,
+        profileRevision: task.profileRevision,
+        prompt: task.prompt,
+        ...(task.allowCommandProposals ? { allowCommandProposals: true } : {}),
+        ...(task.allowChangeProposals ? { allowChangeProposals: true } : {}),
+        ...(task.contextRefs ? { contextRefs: task.contextRefs } : {}),
+        answer: (task.answer ?? "") + text,
+      };
+      this.db
+        .prepare("UPDATE tasks SET details=?,revision=revision+1 WHERE id=?")
+        .run(JSON.stringify(details), id);
+      this.append(id, { type: "assistant.delta", text });
+    });
   }
   events(id: string, after: number): AgentEvent[] {
     return this.db

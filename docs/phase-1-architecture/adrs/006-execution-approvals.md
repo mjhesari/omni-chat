@@ -1,6 +1,6 @@
 # ADR-006 — durable approval authority and isolated effects
 
-**Status:** Proposed; awaiting approval.
+**Status:** M4 single-file review/journal subset implemented; M5 adds a bounded container executor; broader command/batch recovery remains proposed.
 
 ## Decision
 
@@ -15,3 +15,11 @@ Ask approval then run host shell: does not isolate malicious project scripts. Mo
 ## Consequences and validation
 
 Container setup and safe OS file primitives are release prerequisites for respective effects. Read/proposal functionality can ship first, but does not satisfy full Phase 1. Checkpoint resume is explicit and never replays unknown commands. Test approval races/expiry, changed bytes, sandbox absence, network denial, process-tree cancellation, crash windows and partial apply. Budgets and UI evidence are defined in [security design](../security-design.md).
+
+## M4 actual scope
+
+Model-only proposal capability and post-task human review are implemented. Exact subject/digest/current-controller revision, terminal confirmation, one-use persisted decisions and per-file receipts mediate effects. This slice intentionally does not suspend/resume a model around approval, apply a multi-file batch, automatically rollback or execute commands. Interrupted journal outcomes never replay. See [M4 report](../m4-report.md) for limits and actual verification.
+
+## M5 actual scope
+
+Fixed Node/npm profiles over a filtered tmpfs copy, explicit image/socket configuration, native approval, bounded output/resources, owned-container cancellation and interrupted-state cleanup now exist. No project/live-root mounts, host-shell fallback, image/dependency provisioning or automatic model continuation. Output source changes need fresh M4 proposals. See [M5 report](../m5-report.md), including actual fixture evidence and trusted-image/daemon limits.

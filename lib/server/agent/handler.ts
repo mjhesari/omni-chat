@@ -2,6 +2,7 @@ import "server-only";
 import { AdapterError } from "@/lib/adapters/errors";
 import {
   AgentError,
+  ERROR_STATUS,
   decodeCommand,
   decodeSnapshot,
   exact,
@@ -24,6 +25,7 @@ import {
   sessionRequest,
 } from "./runtime-client";
 import { readJsonBounded } from "@/lib/server/omniroute";
+import { adoptGateway } from "./profile";
 const json = (value: unknown, cookie?: string) =>
   Response.json(value, {
     headers: {
@@ -78,6 +80,25 @@ export async function handleAgent(request: Request, segments: string[]) {
     const session = requireAgentSession(request);
     if (request.method === "POST") {
       requireCsrf(request, session);
+      if (path === "gateway/adopt") {
+        const value = await input(request);
+        exact(value, ["revision"]);
+        return json(await adoptGateway(session, string(value.revision, 64)));
+      }
+      if (path === "gateway/probe") {
+        const value = await input(request);
+        exact(value, ["modelId", "revision", "consent", "operatorSelected"]);
+        return json(
+          await nativeJson(
+            await sessionRequest(
+              session,
+              "/v1/gateway/probe",
+              value,
+              AbortSignal.timeout(100000),
+            ),
+          ),
+        );
+      }
       if (path === "disconnect") {
         try {
           await sessionRequest(session, "/v1/revoke", {});
@@ -85,6 +106,33 @@ export async function handleAgent(request: Request, segments: string[]) {
           clearSession(session);
         }
         return json({ connected: false });
+      }
+      if (path === "executions/decide") {
+        const { decodeExecutionDecision } =
+          await import("@omnidesk/agent-protocol");
+        return json(
+          await nativeJson(
+            await sessionRequest(
+              session,
+              "/v1/executions/decide",
+              decodeExecutionDecision(await input(request)),
+              AbortSignal.timeout(120000),
+            ),
+          ),
+        );
+      }
+      if (path === "changes/decide") {
+        const { decodeDecision } = await import("@omnidesk/agent-protocol");
+        return json(
+          await nativeJson(
+            await sessionRequest(
+              session,
+              "/v1/changes/decide",
+              decodeDecision(await input(request)),
+              AbortSignal.timeout(120000),
+            ),
+          ),
+        );
       }
       if (path === "commands") {
         const command = decodeCommand(await input(request));
@@ -98,6 +146,75 @@ export async function handleAgent(request: Request, segments: string[]) {
     }
     if (request.method !== "GET") throw new AgentError("invalid_request");
     const query = new URL(request.url).searchParams;
+    if(path === "recovery") {
+      if([...query.keys()].some((k)=>k!=="taskId")||query.getAll("taskId").length!==1)throw new AgentError("invalid_request");
+      return json(await nativeJson(await sessionRequest(session,"/v1/recovery?"+new URLSearchParams({taskId:id(query.get("taskId"))}))));
+    }
+    if (path === "executor")
+      return json(
+        await nativeJson(await sessionRequest(session, "/v1/executor")),
+      );
+    if (path === "executions") {
+      if (
+        [...query.keys()].some((k) => k !== "taskId") ||
+        query.getAll("taskId").length !== 1
+      )
+        throw new AgentError("invalid_request");
+      return json(
+        await nativeJson(
+          await sessionRequest(
+            session,
+            "/v1/executions?" +
+              new URLSearchParams({ taskId: id(query.get("taskId")) }),
+          ),
+        ),
+      );
+    }
+    if (path === "changes") {
+      if (
+        [...query.keys()].some((key) => key !== "taskId") ||
+        query.getAll("taskId").length !== 1
+      )
+        throw new AgentError("invalid_request");
+      return json(
+        await nativeJson(
+          await sessionRequest(
+            session,
+            "/v1/changes?" +
+              new URLSearchParams({ taskId: id(query.get("taskId")) }),
+          ),
+        ),
+      );
+    }
+    if (path === "gateway")
+      return json(
+        await nativeJson(
+          await sessionRequest(
+            session,
+            "/v1/gateway",
+            undefined,
+            request.signal,
+          ),
+        ),
+      );
+    if (path === "tasks") {
+      if (
+        [...query.keys()].some((key) => key !== "workspaceId") ||
+        query.getAll("workspaceId").length !== 1
+      )
+        throw new AgentError("invalid_request");
+      return json(
+        await nativeJson(
+          await sessionRequest(
+            session,
+            "/v1/tasks?" +
+              new URLSearchParams({
+                workspaceId: id(query.get("workspaceId")),
+              }),
+          ),
+        ),
+      );
+    }
     if (path === "workspaces")
       return json(
         await nativeJson(await sessionRequest(session, "/v1/workspaces")),
@@ -165,22 +282,18 @@ export async function handleAgent(request: Request, segments: string[]) {
       error instanceof AgentError
         ? error
         : error instanceof AdapterError &&
-            ["forbidden", "invalid_request", "unauthorized"].includes(
-              error.code,
-            )
+            [
+              "forbidden",
+              "invalid_request",
+              "unauthorized",
+              "conflict",
+            ].includes(error.code)
           ? new AgentError(
-              error.code as "forbidden" | "invalid_request" | "unauthorized",
+              error.code as
+                "forbidden" | "invalid_request" | "unauthorized" | "conflict",
             )
           : new AgentError("unavailable");
-    const status = {
-      invalid_request: 400,
-      unauthorized: 401,
-      forbidden: 403,
-      conflict: 409,
-      busy: 409,
-      limit_exceeded: 413,
-      unavailable: 503,
-    }[safe.code];
+    const status = ERROR_STATUS[safe.code];
     return Response.json(
       { error: { code: safe.code } },
       { status, headers: { "Cache-Control": "no-store" } },

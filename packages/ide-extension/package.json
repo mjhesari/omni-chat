@@ -1,0 +1,44 @@
+{
+  "name": "omnidesk-local-agent",
+  "displayName": "OmniDesk Local Agent",
+  "description": "Attach a trusted local workspace to the shared read-only OmniDesk Agent.",
+  "version": "0.1.0",
+  "publisher": "omnidesk",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./dist/extension.cjs",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "OmniDesk requires explicit trust and a locally registered workspace."
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "omnidesk.open",
+        "title": "OmniDesk: Open Local Agent"
+      },
+      {
+        "command": "omnidesk.attachSelection",
+        "title": "OmniDesk: Attach Saved Selection"
+      },
+      {
+        "command": "omnidesk.disconnect",
+        "title": "OmniDesk: Disconnect Local Agent"
+      }
+    ]
+  }
+}

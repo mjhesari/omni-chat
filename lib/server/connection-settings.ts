@@ -9,6 +9,11 @@ import {
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { AdapterError } from "@/lib/adapters/errors";
+import {
+  decodePointer,
+  readPointer,
+  type ProfilePointer,
+} from "@omnidesk/omniroute-client/node/profile";
 
 type Mode = "mock" | "gateway";
 interface StoredConnection {
@@ -43,7 +48,10 @@ export function readConnection(): StoredConnection & {
         "utf8",
       );
       if (raw.length > 20000) throw new Error("oversized");
-      const value = JSON.parse(raw) as StoredConnection;
+      const stored = JSON.parse(raw);
+      const value = (
+        stored?.version === 2 ? readPointer(stored).connection : stored
+      ) as StoredConnection;
       if (
         value.version !== 1 ||
         typeof value.revision !== "string" ||
@@ -179,6 +187,7 @@ export function connectionCandidate(input: unknown) {
   };
 }
 export function saveConnection(input: unknown) {
+  if (sharedConnectionPointer()) throw new AdapterError("conflict");
   const value = connectionCandidate(input);
   const target = connectionFile();
   mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
@@ -187,4 +196,39 @@ export function saveConnection(input: unknown) {
   renameSync(temporary, target);
   chmodSync(target, 0o600);
   return publicConnection();
+}
+export function sharedConnectionPointer(): ProfilePointer | undefined {
+  if (process.env.OMNIDESK_IGNORE_SAVED_CONNECTION === "1") return;
+  try {
+    const value = JSON.parse(
+      readFileSync(/* turbopackIgnore: true */ connectionFile(), "utf8"),
+    );
+    return value?.version === 2 ? decodePointer(value) : undefined;
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "ENOENT"
+    )
+      return;
+    throw new AdapterError("not_configured");
+  }
+}
+export function adoptConnectionPointer(
+  pointer: ProfilePointer,
+  expectedRevision: string,
+) {
+  if (readConnection().revision !== expectedRevision)
+    throw new AdapterError("conflict");
+  const value = decodePointer(pointer),
+    target = connectionFile();
+  mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+  const temporary = target + "." + randomUUID() + ".tmp";
+  writeFileSync(/* turbopackIgnore: true */ temporary, JSON.stringify(value), {
+    mode: 0o600,
+    flag: "wx",
+  });
+  renameSync(/* turbopackIgnore: true */ temporary, target);
+  chmodSync(target, 0o600);
 }

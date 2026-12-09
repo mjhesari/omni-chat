@@ -9,6 +9,7 @@ import {
 } from "node:crypto";
 import {
   AgentError,
+  ERROR_STATUS,
   channelRequestText,
   channelResponseText,
   exact,
@@ -16,17 +17,29 @@ import {
   record,
   string,
 } from "@omnidesk/agent-protocol";
+import { ChangeService, type ApplyConfirmation } from "./changes/service.js";
+import { DockerExecutor, type DockerOptions } from "./execution/container.js";
+import {
+  ExecutionService,
+  type ExecutionConfirmation,
+} from "./execution/service.js";
 import { Store } from "./storage/sqlite.js";
 import { acquireStateLock } from "./storage/lock.js";
 import { Grants, hash } from "./auth/grants.js";
 import { WorkspaceFiles, registerRoot } from "./workspace/files.js";
 import { InspectionRuntime } from "./runtime.js";
+import { GatewayService, type ProfileConfirmation } from "./model/gateway.js";
 export interface RuntimeOptions {
   stateDir: string;
   workspace: string;
   origin: string;
   confirmPairing: () => Promise<boolean>;
+  confirmProfile?: (action: ProfileConfirmation) => Promise<boolean>;
   now?: () => number;
+  allowFileChanges?: boolean;
+  executor?: Omit<DockerOptions, "configDir">;
+  confirmExecution?: (subject: ExecutionConfirmation) => Promise<boolean>;
+  confirmApply?: (subject: ApplyConfirmation) => Promise<boolean>;
 }
 async function body(req: IncomingMessage) {
   if (req.headers["content-type"]?.split(";")[0] !== "application/json")
@@ -79,6 +92,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
   let store: Store | undefined;
   let server: http.Server | undefined;
   let inspection: InspectionRuntime | undefined;
+  let leaseTimer:ReturnType<typeof setInterval>|undefined;
   const discovery = path.join(state, "discovery.json");
   const release = async () => {
     try {
@@ -109,8 +123,56 @@ export async function createLocalRuntime(options: RuntimeOptions) {
     const workspaceId = store.meta("workspaceId", randomUUID());
     const runtimeId = store.meta("runtimeId", randomUUID());
     const files = new WorkspaceFiles(root);
-    inspection = new InspectionRuntime(store, files, workspaceId);
+    const gateway = new GatewayService(
+      state,
+      store,
+      files,
+      options.confirmProfile ?? (async () => false),
+    );
+    const changes = new ChangeService(
+      store,
+      files,
+      workspaceId,
+      (revision) => {
+        gateway.assertRevision(revision);
+      },
+      (text) => gateway.redactOutput(text),
+      options.confirmApply,
+      options.allowFileChanges === true,
+      options.now ?? Date.now,
+    );
+    const executor = options.executor
+      ? new DockerExecutor({
+          ...options.executor,
+          configDir: path.join(state, "docker-config"),
+        })
+      : undefined;
+    const executions = new ExecutionService(
+      store,
+      files,
+      workspaceId,
+      changes,
+      (revision) => {
+        gateway.assertRevision(revision);
+      },
+      (text) => gateway.redactOutput(text),
+      executor,
+      options.confirmExecution,
+      options.now ?? Date.now,
+    );
+    await executions.reconcile();
+    inspection = new InspectionRuntime(
+      store,
+      files,
+      workspaceId,
+      gateway,
+      changes,
+      executions,
+      options.now??Date.now,
+    );
     const engine = inspection;
+    leaseTimer=setInterval(()=>engine.expireLeases(),1000);
+    leaseTimer.unref();
     const db = store;
     const grants = new Grants(
       db,
@@ -217,6 +279,157 @@ export async function createLocalRuntime(options: RuntimeOptions) {
           throw new AgentError("unauthorized");
         const access = bearer.slice(7);
         const actor = grants.authenticate(access);
+        engine.expireLeases();
+        if(req.method === "GET" && url.pathname === "/v1/recovery"){
+          if([...url.searchParams.keys()].some((k)=>k!=="taskId")||url.searchParams.getAll("taskId").length!==1)throw new AgentError("invalid_request");
+          json(res,engine.recovery.view(id(url.searchParams.get("taskId"))));return;
+        }
+        if (req.method === "GET" && url.pathname === "/v1/executor") {
+          json(res, await executions.capability());
+          return;
+        }
+        if (req.method === "GET" && url.pathname === "/v1/executions") {
+          if (
+            [...url.searchParams.keys()].some((k) => k !== "taskId") ||
+            url.searchParams.getAll("taskId").length !== 1
+          )
+            throw new AgentError("invalid_request");
+          json(res, {
+            executions: executions.list(id(url.searchParams.get("taskId"))),
+          });
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/executions/decide") {
+          json(
+            res,
+            await executions.decide(actor, payload, () => {
+              grants.authenticate(access);
+            }),
+          );
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/editor-state") {
+          json(res, changes.editors.update(actor, payload));
+          return;
+        }
+        if (req.method === "GET" && url.pathname === "/v1/changes") {
+          if (
+            [...url.searchParams.keys()].some((key) => key !== "taskId") ||
+            url.searchParams.getAll("taskId").length !== 1
+          )
+            throw new AgentError("invalid_request");
+          json(res, {
+            proposals: changes.list(id(url.searchParams.get("taskId"))),
+            applyEnabled: options.allowFileChanges === true,
+          });
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/changes/decide") {
+          json(
+            res,
+            await changes.decide(actor, payload, () => {
+              grants.authenticate(access);
+            }),
+          );
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/workspace/bind") {
+          exact(payload!, ["root"]);
+          const candidate = fs.realpathSync(string(payload!.root, 4096));
+          const info = fs.statSync(candidate, { bigint: true });
+          if (
+            candidate !== root.path ||
+            String(info.dev) !== root.dev ||
+            String(info.ino) !== root.ino
+          )
+            throw new AgentError("forbidden");
+          json(res, {
+            workspace: {
+              id: workspaceId,
+              name: path.basename(root.path),
+              readOnly: true,
+            },
+          });
+          return;
+        }
+        if (req.method === "GET" && url.pathname === "/v1/tasks") {
+          if (
+            [...url.searchParams.keys()].some((key) => key !== "workspaceId") ||
+            url.searchParams.getAll("workspaceId").length !== 1
+          )
+            throw new AgentError("invalid_request");
+          engine.authorizeWorkspace(id(url.searchParams.get("workspaceId")));
+          const tasks = db.db
+            .prepare(
+              "SELECT id FROM tasks WHERE workspace=? ORDER BY rowid DESC LIMIT 50",
+            )
+            .all(workspaceId);
+          json(res, {
+            tasks: tasks.map((row) => {
+              const task = engine.task(String(row.id), actor);
+              return {
+                taskId: task.taskId,
+                workspaceId,
+                mode: task.mode,
+                status: task.status,
+              };
+            }),
+          });
+          return;
+        }
+        if (req.method === "GET" && url.pathname === "/v1/gateway") {
+          json(
+            res,
+            await gateway.targets(
+              AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+            ),
+          );
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/gateway/adopt") {
+          exact(payload!, ["connection"]);
+          json(
+            res,
+            await gateway.adopt(payload!.connection, () => {
+              grants.authenticate(access);
+            }),
+          );
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/gateway/commit") {
+          json(res, gateway.commit(payload));
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/gateway/profile") {
+          json(
+            res,
+            await gateway.update(payload, () => {
+              grants.authenticate(access);
+            }),
+          );
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/v1/gateway/probe") {
+          if (
+            db.db
+              .prepare(
+                "SELECT id FROM tasks WHERE status IN ('queued','running')",
+              )
+              .get()
+          )
+            throw new AgentError("busy");
+          json(
+            res,
+            await gateway.probe(
+              payload,
+              AbortSignal.any([controller.signal, AbortSignal.timeout(90000)]),
+              () => {
+                grants.authenticate(access);
+              },
+            ),
+          );
+          return;
+        }
         if (req.method === "POST" && url.pathname === "/v1/revoke") {
           grants.revoke(actor);
           engine.abortOwner(actor);
@@ -274,7 +487,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
           return;
         }
         if (req.method === "POST" && url.pathname === "/v1/commands") {
-          json(res, engine.accept(actor, payload));
+          json(res, await engine.command(actor, payload));
           return;
         }
         const match = /^\/v1\/tasks\/([0-9a-f-]+)(\/events)?$/.exec(
@@ -284,7 +497,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
           const taskId = id(match[1]);
           engine.task(taskId);
           if (!match[2]) {
-            json(res, engine.task(taskId));
+            json(res, engine.task(taskId, actor));
             return;
           }
           let seq = Number(url.searchParams.get("afterSeq") ?? 0);
@@ -326,15 +539,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
         }
         const safe =
           error instanceof AgentError ? error : new AgentError("unavailable");
-        const status = {
-          invalid_request: 400,
-          unauthorized: 401,
-          forbidden: 403,
-          conflict: 409,
-          busy: 409,
-          limit_exceeded: 413,
-          unavailable: 503,
-        }[safe.code];
+        const status = ERROR_STATUS[safe.code];
         if (!res.headersSent) prove(status);
         json(res, { error: { code: safe.code } }, status);
       }
@@ -355,6 +560,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
         protocol: "omnidesk.agent/1",
         port: address.port,
         pid: process.pid,
+        origin: options.origin,
       }),
       { mode: 0o600, flag: "wx" },
     );
@@ -367,6 +573,8 @@ export async function createLocalRuntime(options: RuntimeOptions) {
       address: address.address,
       url: `http://${host}`,
       issuePairing: () => grants.issue(),
+      clearEditorGuards: () => changes.editors.clear(),
+      reconcileTask: async(taskId:string)=>{engine.task(id(taskId));await executions.reconcileTask(taskId);engine.recovery.reconcile(taskId);},
       revokeAll: () => {
         grants.revokeAll();
         for (const row of db.db.prepare("SELECT client FROM grants").all())
@@ -376,6 +584,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
         if (closed) return;
         closed = true;
         closing = true;
+        clearInterval(leaseTimer);
         await engine.stop();
         await new Promise<void>((resolve) => {
           server!.close(() => resolve());
@@ -386,6 +595,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
       },
     };
   } catch (error) {
+    clearInterval(leaseTimer);
     server?.close();
     store?.db.close();
     await release();
