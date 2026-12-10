@@ -2,6 +2,8 @@
 
 A personal OmniRoute workspace built with Next.js App Router, TypeScript, Tailwind CSS, Lucide, and a locally served Vazirmatn variable font. Source folders live at the repository root; there is no `src/` directory.
 
+**Current implementation, through M7:** [مستند جامع فارسیِ امکانات پیاده‌شده، معماری، اجرا و محدودیت‌ها](docs/current-implementation.fa.md). This current-state guide supersedes earlier milestone status statements below; historical reports retain their original verification scope.
+
 ## Run locally
 
 ```sh
@@ -258,3 +260,7 @@ docs/qa-report.md        Plan 10 results, fixes, performance notes and remaining
 - Check the versioned integration evidence against the installed/served OpenAPI before future wiring; distinguish liveness/model-list success from management permission and inference readiness.
 
 Plans 0–10 cover the completed Mock prototype, integration readiness review and final QA. The subsequent [real text chat integration](docs/live-chat.md) is now available through explicit server configuration. Real management, analytics and logs are now enabled through the separate management mode; testing does not grant gateway permissions.
+
+M6 adds [bounded read continuation and expiring control](docs/phase-1-architecture/m6-report.md). Complete read-round checkpoints can create a fresh explicitly consented attempt; prior file/command effects never replay. Update Agent and clients together for controller lease renewal.
+
+Current [M7 release audit](docs/phase-1-architecture/m7-report.md), [scope matrix](docs/phase-1-architecture/m7-release-matrix.md) and [local VSIX artifact](docs/phase-1-architecture/m7-artifacts.md) distinguish observed local-preview behavior from missing Phase 1 requirements. No public release is claimed.

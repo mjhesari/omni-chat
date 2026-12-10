@@ -385,3 +385,133 @@ test("engine command capability is explicit and no model controls environment, m
     assert.equal(calls, allow ? 1 : 0);
   }
 });
+test("controller lease expiry aborts a running owned executor and never resumes it", async () => {
+  const { AgentRuntime } =
+    await import("../../packages/local-agent/dist/runtime.js");
+  let aborted = false;
+  const driver = {
+    image,
+    async ready() {},
+    async remove() {},
+    execute(name, profile, files, emit, signal) {
+      return new Promise((resolve, reject) => {
+        signal.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+            reject(new Error("lease expired"));
+          },
+          { once: true },
+        );
+      });
+    },
+  };
+  const f = fixture({ executor: driver });
+  let engine;
+  try {
+    const p = await f.proposal();
+    await f.service.decide(f.actor, f.decision(p), f.auth);
+    engine = new AgentRuntime(
+      f.store,
+      f.files,
+      f.store.snapshot(f.taskId).workspaceId,
+      undefined,
+      f.changes,
+      f.service,
+    );
+    f.store.db
+      .prepare("UPDATE tasks SET lease_expires=? WHERE id=?")
+      .run(Date.now() - 1, f.taskId);
+    engine.expireLeases();
+    assert.equal((await terminal(f, p.id)).status, "cancelled");
+    assert.equal(aborted, true);
+    assert.equal(engine.task(f.taskId, f.actor).canControl, false);
+  } finally {
+    await engine?.stop();
+    await f.close();
+  }
+});
+test("late applying journal after async snapshot blocks final executor start", async () => {
+  let calls = 0;
+  const driver = {
+    image,
+    async ready() {},
+    async remove() {},
+    async execute() {
+      calls++;
+      return { exitCode: 0, files: [], omitted: 0 };
+    },
+  };
+  const f = fixture({ executor: driver });
+  try {
+    const p = await f.proposal();
+    const read = f.files.exactText.bind(f.files);
+    let checks = 0;
+    f.files.exactText = async (...args) => {
+      const value = await read(...args);
+      if (++checks === 2) {
+        const id = randomUUID();
+        f.store.db
+          .prepare("INSERT INTO proposals VALUES (?,?,?,?,?)")
+          .run(id, f.taskId, "late-journal", "{}", "applying");
+        f.store.db
+          .prepare("INSERT INTO change_journal VALUES (?,?,NULL)")
+          .run(id, "applying");
+      }
+      return value;
+    };
+    await assert.rejects(
+      f.service.decide(f.actor, f.decision(p), f.auth),
+      code("busy"),
+    );
+    assert.equal(calls, 0);
+    assert.equal(f.service.list(f.taskId)[0].status, "pending");
+  } finally {
+    await f.close();
+  }
+});
+test("early cancellation cleanup rejection is handled; awaited cleanup remains authoritative", async () => {
+  const { DockerExecutor } =
+    await import("../../packages/local-agent/dist/execution/container.js");
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "omnidesk-m7-cleanup-"));
+  const fake = path.join(temp, "docker");
+  fs.writeFileSync(
+    fake,
+    '#!/bin/sh\nif [ "$5" = create ]; then exit 0; fi\nprintf \'{"type":"limit"}\\n\'\n',
+    { mode: 0o700 },
+  );
+  const driver = new DockerExecutor({
+    executable: fake,
+    socket: path.join(temp, "unused.sock"),
+    image,
+    configDir: path.join(temp, "config"),
+  });
+  driver.ready = async () => {};
+  let removals = 0;
+  driver.remove = async () => {
+    removals++;
+    throw Object.assign(new Error("cleanup unavailable"), {
+      cleanupFailed: true,
+    });
+  };
+  const failures = [];
+  const unhandled = (error) => failures.push(error);
+  process.on("unhandledRejection", unhandled);
+  try {
+    await assert.rejects(
+      driver.execute(
+        "omnidesk-" + randomUUID(),
+        "node-test",
+        [],
+        () => {},
+        new AbortController().signal,
+      ),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(failures.length, 0);
+    assert.ok(removals >= 2);
+  } finally {
+    process.off("unhandledRejection", unhandled);
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});

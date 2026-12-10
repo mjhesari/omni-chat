@@ -31,3 +31,7 @@ The user authorized the next milestone and explicitly permitted end-of-phase syn
 ## Subsequent M5 bounded record
 
 The next-stage instruction authorizes a fixed-profile isolated executor. The user also explicitly allowed final Agent build, temporary synthetic tests and a real no-network local-image fixture, without image provisioning or real workspace execution. See [M5 report](../m5-report.md). M6 recovery/leases and broader M7 acceptance remain open.
+
+## Subsequent M6 bounded record
+
+The next-stage instruction authorized complete-read checkpoints, explicit fresh-attempt continuation with durable lineage budgets, expiring controller authority, and native unknown-effect inspection records. The user explicitly allowed final synthetic recovery/lease tests and Agent build. Effectful/inspect/failed/completed task continuation and broader M7 release evidence remain absent. See [M6 report](../m6-report.md).

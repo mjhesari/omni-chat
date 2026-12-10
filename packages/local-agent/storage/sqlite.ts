@@ -43,13 +43,16 @@ export class Store {
         this.db.exec(`BEGIN IMMEDIATE;
         CREATE TABLE executions(id TEXT PRIMARY KEY,task TEXT REFERENCES tasks(id),digest TEXT UNIQUE,data TEXT NOT NULL,snapshot TEXT NOT NULL,status TEXT NOT NULL,container TEXT);
         PRAGMA user_version=5; COMMIT;`);
-      if(Number(version?.user_version)<6)this.db.exec(`BEGIN IMMEDIATE;
+      if (Number(version?.user_version) < 6)
+        this.db.exec(`BEGIN IMMEDIATE;
         ALTER TABLE tasks ADD COLUMN lease_expires INTEGER NOT NULL DEFAULT 0;
         CREATE TABLE task_budgets(root TEXT PRIMARY KEY,attempts INTEGER NOT NULL,requests INTEGER NOT NULL,tools INTEGER NOT NULL,output INTEGER NOT NULL);
         CREATE TABLE task_recovery(task TEXT PRIMARY KEY REFERENCES tasks(id),root TEXT REFERENCES task_budgets(root),attempt INTEGER NOT NULL,parent TEXT,checkpoint TEXT,revision INTEGER NOT NULL DEFAULT 0,consumed TEXT);
         CREATE TABLE reconciliations(task TEXT PRIMARY KEY REFERENCES tasks(id),at INTEGER NOT NULL);
         PRAGMA user_version=6; COMMIT;`);
-      this.db.exec("UPDATE tasks SET lease_expires=0,control_revision=control_revision+1 WHERE lease_expires>0");
+      this.db.exec(
+        "UPDATE tasks SET lease_expires=0,control_revision=control_revision+1 WHERE lease_expires>0",
+      );
       this.db.exec(
         "UPDATE executions SET status='interrupted' WHERE status='running'",
       );
@@ -89,9 +92,18 @@ export class Store {
     const last = this.db
       .prepare("SELECT MAX(seq) AS n FROM events WHERE task=?")
       .get(id);
-    const recovery=this.db.prepare("SELECT attempt,parent FROM task_recovery WHERE task=?").get(id);
+    const recovery = this.db
+      .prepare("SELECT attempt,parent FROM task_recovery WHERE task=?")
+      .get(id);
     return {
-      ...(recovery?{attempt:Number(recovery.attempt),...(recovery.parent?{resumedFrom:String(recovery.parent)}:{})}:{}),
+      ...(recovery
+        ? {
+            attempt: Number(recovery.attempt),
+            ...(recovery.parent
+              ? { resumedFrom: String(recovery.parent) }
+              : {}),
+          }
+        : {}),
       taskId: id,
       workspaceId: String(row.workspace),
       status: String(row.status) as TaskSnapshot["status"],
@@ -100,7 +112,7 @@ export class Store {
       latestSeq: Number(last?.n ?? 0),
       mode: row.mode as TaskSnapshot["mode"],
       controlRevision: Number(row.control_revision),
-      leaseExpiresAt:Number(row.lease_expires),
+      leaseExpiresAt: Number(row.lease_expires),
       ...(row.mode === "read" ? JSON.parse(String(row.details)) : {}),
     };
   }
@@ -151,7 +163,7 @@ export class Store {
         0,
         details ? "read" : "inspect",
         JSON.stringify(details ? { ...details, answer: "" } : {}),
-        Date.now()+CONTROL_LEASE_MS,
+        Date.now() + CONTROL_LEASE_MS,
       );
     this.append(id, { type: "task.status", status: "queued" });
     return id;

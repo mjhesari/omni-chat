@@ -26,28 +26,55 @@ export async function sessionRequest(
   session.runtimeUrl = target.url;
   if (session.tokens.expiresAt < Date.now() + 10000) {
     if (!session.refresh) {
-      const captured=session.tokens,runtimeId=session.runtimeId;
-      session.refresh=(async()=>{
-        try{
-          await rotateGrant(captured,()=>session.runtimeId===runtimeId?session.tokens:undefined,
-            async(tokens)=>decodeTokens(await nativeJson(await nativeRequest(target,"/v1/refresh",{refreshToken:tokens.refreshToken}))),
-            (tokens)=>{session.tokens=tokens;},async(tokens)=>{await nativeRequest(target,"/v1/revoke",{},tokens.accessToken);});
-        }catch(error){if(session.tokens===captured)clearSession(session);throw error;}
-      })().finally(()=>{session.refresh=undefined;});
+      const captured = session.tokens,
+        runtimeId = session.runtimeId;
+      session.refresh = (async () => {
+        try {
+          await rotateGrant(
+            captured,
+            () =>
+              session.runtimeId === runtimeId ? session.tokens : undefined,
+            async (tokens) =>
+              decodeTokens(
+                await nativeJson(
+                  await nativeRequest(target, "/v1/refresh", {
+                    refreshToken: tokens.refreshToken,
+                  }),
+                ),
+              ),
+            (tokens) => {
+              session.tokens = tokens;
+            },
+            async (tokens) => {
+              await nativeRequest(target, "/v1/revoke", {}, tokens.accessToken);
+            },
+          );
+        } catch (error) {
+          if (session.tokens === captured) clearSession(session);
+          throw error;
+        }
+      })().finally(() => {
+        session.refresh = undefined;
+      });
     }
     await session.refresh;
   }
   if (!session.tokens) throw new AgentError("unauthorized");
+  const sentTokens = session.tokens;
   try {
     return await nativeRequest(
       target,
       route,
       body,
-      session.tokens.accessToken,
+      sentTokens.accessToken,
       signal,
     );
   } catch (error) {
-    if (error instanceof AgentError && error.code === "unauthorized")
+    if (
+      error instanceof AgentError &&
+      error.code === "unauthorized" &&
+      session.tokens === sentTokens
+    )
       clearSession(session);
     throw error;
   }

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { RecoveryPanel } from "./recovery-panel";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, FolderSearch, RefreshCw, Square } from "lucide-react";
 import {
@@ -22,6 +24,8 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
     [attempt, setAttempt] = useState(0),
     [busy, setBusy] = useState(false);
   const [changesRevision, setChangesRevision] = useState(0);
+  const router = useRouter();
+  const coveredSeq = useRef(0);
   const lastSeq = useRef(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -29,6 +33,7 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
       try {
         await agentAdapter.session(controller.signal);
         const snapshot = await agentAdapter.task(taskId, controller.signal);
+        coveredSeq.current = snapshot.latestSeq;
         setTask(snapshot);
         setError("");
         for await (const event of agentAdapter.events(
@@ -44,12 +49,42 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
               "change.resolved",
               "execution.updated",
               "task.control",
+              "task.checkpoint",
+              "task.resumed",
               "task.status",
             ].includes(event.body.type)
           )
             setChangesRevision((n) => n + 1);
-          if (event.body.type === "task.control")
-            setTask(await agentAdapter.task(taskId, controller.signal));
+          if (event.body.type === "task.control") {
+            const snapshot = await agentAdapter.task(taskId, controller.signal);
+            if (controller.signal.aborted) return;
+            coveredSeq.current = snapshot.latestSeq;
+            setTask(snapshot);
+          }
+          const body = event.body;
+          if (event.seq > coveredSeq.current) {
+            if (body.type === "assistant.delta")
+              setTask((previous) =>
+                previous
+                  ? { ...previous, answer: (previous.answer ?? "") + body.text }
+                  : previous,
+              );
+            if (body.type === "task.status")
+              setTask((previous) =>
+                previous ? { ...previous, status: body.status } : previous,
+              );
+            if (body.type === "task.completed")
+              setTask((previous) =>
+                previous
+                  ? {
+                      ...previous,
+                      status: "completed",
+                      entryCount: body.entryCount,
+                    }
+                  : previous,
+              );
+          }
+          if (body.type === "assistant.delta") continue;
           setEvents((rows) =>
             [...rows.filter((row) => row.seq !== event.seq), event].slice(-300),
           );
@@ -62,26 +97,42 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
     })();
     return () => controller.abort(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, attempt]);
-  const latest = events.findLast(
-    (event) =>
-      event.body.type === "task.status" || event.body.type === "task.completed",
-  );
+  useEffect(() => {
+    if (!task?.canControl) return;
+    const c = new AbortController();
+    const renew = async () => {
+      try {
+        await agentAdapter.command(
+          {
+            protocol: PROTOCOL,
+            commandId: crypto.randomUUID(),
+            workspaceId: task.workspaceId,
+            body: {
+              type: "task.renew-control",
+              taskId: task.taskId,
+              expectedControlRevision: task.controlRevision ?? 0,
+            },
+          },
+          c.signal,
+        );
+      } catch (e) {
+        if (!c.signal.aborted) {
+          setError(message(e));
+          try {
+            setTask(await agentAdapter.task(task.taskId, c.signal));
+          } catch {}
+        }
+      }
+    };
+    const timer = setInterval(() => void renew(), 20000);
+    return () => {
+      clearInterval(timer);
+      c.abort();
+    }; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task?.taskId, task?.canControl, task?.controlRevision]);
   const read = task?.mode === "read";
-  const streamed = events
-    .map((event) =>
-      event.body.type === "assistant.delta" ? event.body.text : "",
-    )
-    .join("");
-  const answer =
-    streamed.length >= (task?.answer?.length ?? 0)
-      ? streamed
-      : (task?.answer ?? "");
-  const status =
-    latest?.body.type === "task.status"
-      ? latest.body.status
-      : latest?.body.type === "task.completed"
-        ? "completed"
-        : task?.status;
+  const answer = task?.answer ?? "";
+  const status = task?.status;
   const running = status === "running" || status === "queued";
   const labels = {
     queued: t("در صف", "Queued"),
@@ -100,6 +151,13 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
   function eventLabel(event: AgentEvent) {
     const b = event.body;
     if (b.type === "task.status") return labels[b.status];
+    if (b.type === "task.checkpoint")
+      return t("checkpoint خواندنی ثبت شد", "Read checkpoint saved");
+    if (b.type === "task.resumed")
+      return t(
+        "تلاش جدید برای ادامه ساخته شد",
+        "A continuation attempt was created",
+      );
     if (b.type === "execution.updated")
       return t("وضعیت اجرای ایزوله تغییر کرد", "Isolated execution updated");
     if (b.type === "change.proposed")
@@ -177,62 +235,63 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
           <div className="agent-task-actions">
             <button
               className="secondary-button"
-              onClick={() => setAttempt((n) => n + 1)}
+              onClick={() => {
+                lastSeq.current = 0;
+                setAttempt((n) => n + 1);
+              }}
             >
               <RefreshCw size={16} />
               {t("دریافت دوبارهٔ وضعیت", "Refresh status")}
             </button>
-            {(running ||
-              (status === "completed" && task?.canControl === false)) &&
-              task && (
-                <button
-                  className="secondary-button"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    const request = new AbortController();
-                    try {
-                      const takingControl = task.canControl === false;
-                      if (
-                        takingControl &&
-                        !window.confirm(
-                          t(
-                            "کنترل این کار را از رابط دیگر بگیری؟",
-                            "Take control of this task from the other client?",
-                          ),
-                        )
+            {(running || task?.canControl === false) && task && (
+              <button
+                className="secondary-button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const request = new AbortController();
+                  try {
+                    const takingControl = task.canControl === false;
+                    if (
+                      takingControl &&
+                      !window.confirm(
+                        t(
+                          "کنترل این کار را از رابط دیگر بگیری؟",
+                          "Take control of this task from the other client?",
+                        ),
                       )
-                        return;
-                      await agentAdapter.command(
-                        {
-                          protocol: PROTOCOL,
-                          commandId: crypto.randomUUID(),
-                          workspaceId: task.workspaceId,
-                          body: takingControl
-                            ? {
-                                type: "task.acquire-control",
-                                taskId,
-                                expectedControlRevision:
-                                  task.controlRevision ?? 0,
-                              }
-                            : { type: "task.cancel", taskId },
-                        },
-                        request.signal,
-                      );
-                      setAttempt((n) => n + 1);
-                    } catch (e) {
-                      setError(message(e));
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  <Square size={15} />
-                  {task.canControl === false
-                    ? t("گرفتن کنترل کار", "Take control")
-                    : t("توقف کار", "Cancel task")}
-                </button>
-              )}
+                    )
+                      return;
+                    await agentAdapter.command(
+                      {
+                        protocol: PROTOCOL,
+                        commandId: crypto.randomUUID(),
+                        workspaceId: task.workspaceId,
+                        body: takingControl
+                          ? {
+                              type: "task.acquire-control",
+                              taskId,
+                              expectedControlRevision:
+                                task.controlRevision ?? 0,
+                            }
+                          : { type: "task.cancel", taskId },
+                      },
+                      request.signal,
+                    );
+                    setAttempt((n) => n + 1);
+                  } catch (e) {
+                    setError(message(e));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <Square size={15} />
+                {task.canControl === false
+                  ? t("گرفتن کنترل کار", "Take control")
+                  : t("توقف کار", "Cancel task")}
+              </button>
+            )}
           </div>
         </section>
         <section
@@ -252,6 +311,13 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
               ))}
           </ol>
         </section>
+        {task && (
+          <RecoveryPanel
+            task={task}
+            refreshKey={changesRevision + attempt}
+            onResume={(id) => router.push("/agent/" + id)}
+          />
+        )}
         {task?.allowCommandProposals && (
           <ExecutionReview
             taskId={taskId}

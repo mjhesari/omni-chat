@@ -1,8 +1,10 @@
 # OmniDesk architecture audit
 
+For the consolidated implementation through M7, see [the current Persian implementation guide](../current-implementation.fa.md). This extraction remains the historical baseline described below.
+
 **Historical extraction before Local Agent M1.** This package preserves the reviewed baseline. Subsequent runtime/pairing/SQLite/project features are documented in the [M1 implementation report](../phase-1-architecture/m1-report.md) and [current Local Agent runbook](../local-agent.md); baseline statements about their absence are not current status.
 
-M2's portable model engine, shared profile and real synthetic verification are recorded in the [M2 report](../phase-1-architecture/m2-report.md). M3 source implementation and pending editor validation are tracked in the [M3 report](../phase-1-architecture/m3-report.md). M4 reviewed single-file changes and their verification limits are tracked in the [M4 report](../phase-1-architecture/m4-report.md). M5 isolated execution is recorded separately in the [M5 report](../phase-1-architecture/m5-report.md). The documents in this extraction remain historical rather than silently mixing milestone states.
+M2's portable model engine, shared profile and real synthetic verification are recorded in the [M2 report](../phase-1-architecture/m2-report.md). M3 source implementation and pending editor validation are tracked in the [M3 report](../phase-1-architecture/m3-report.md). M4 reviewed single-file changes and their verification limits are tracked in the [M4 report](../phase-1-architecture/m4-report.md). M5 isolated execution is recorded separately in the [M5 report](../phase-1-architecture/m5-report.md). M6 bounded recovery is recorded in the [M6 report](../phase-1-architecture/m6-report.md). The documents in this extraction remain historical rather than silently mixing milestone states.
 
 **Scope:** repository working tree inspected on 2026-12-08, based on Git HEAD `6db2887` plus existing uncommitted implementation changes. This describes the working tree, not just that commit. No application code was changed for this extraction.
 

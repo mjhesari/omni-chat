@@ -45,7 +45,7 @@ test("v1 inspection state migrates transactionally and interruption is not repla
     assert.equal(store.snapshot(task).mode, "inspect");
     assert.equal(store.snapshot(task).status, "interrupted");
     assert.equal(store.snapshot(task).latestSeq, 2);
-    assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 5);
+    assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 6);
     store.db.close();
     store = new Store(filename);
     assert.equal(store.snapshot(task).latestSeq, 2);

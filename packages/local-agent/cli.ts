@@ -147,13 +147,26 @@ console.log(
   "Runtime ready. Type PAIR for another code, REVOKE to disconnect all clients, CLEAR_EDITORS only after saving/closing every editor, RECONCILE <task-id> after inspecting unknown effects, or Ctrl+C to stop.",
 );
 input.on("line", (line) => {
-  if(/^RECONCILE [0-9a-f-]{36}$/.test(line)&&!pending){
-    const taskId=line.slice(10);
-    void confirm("Record that you inspected on-disk files and unknown container outcomes for task "+taskId+"? This does NOT apply, replay or rollback anything.").then(async(allowed)=>{
-      if(!allowed)return;
-      try{await runtime.reconcileTask(taskId);console.log("Inspection recorded. Unsupported task modes remain unsupported; no effect replayed.");}
-      catch{console.log("Reconciliation blocked; restore the configured executor and inspect the task's files/container state.");}
-    });return;
+  if (/^RECONCILE [0-9a-f-]{36}$/.test(line) && !pending) {
+    const taskId = line.slice(10);
+    void confirm(
+      "Record that you inspected on-disk files and unknown container outcomes for task " +
+        taskId +
+        "? This does NOT apply, replay or rollback anything.",
+    ).then(async (allowed) => {
+      if (!allowed) return;
+      try {
+        await runtime.reconcileTask(taskId);
+        console.log(
+          "Inspection recorded. Unsupported task modes remain unsupported; no effect replayed.",
+        );
+      } catch {
+        console.log(
+          "Reconciliation blocked; restore the configured executor and inspect the task's files/container state.",
+        );
+      }
+    });
+    return;
   }
   if (line === "CLEAR_EDITORS" && !pending) {
     runtime.clearEditorGuards();

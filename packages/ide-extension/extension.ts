@@ -297,6 +297,42 @@ export function activate(context: vscode.ExtensionContext) {
         }
         return;
       }
+      if (kind === "resume") {
+        if (!current) return;
+        const task = await client.task(current.taskId),
+          view = await client.recovery(task.taskId);
+        if (!view.supported) {
+          void vscode.window.showInformationMessage(
+            "Recovery unavailable: " +
+              view.reason +
+              (view.nextTaskId ? " · Next task: " + view.nextTaskId : "") +
+              (view.needsReconciliation
+                ? " · Inspect disk/container outcomes and record RECONCILE in the Agent terminal."
+                : ""),
+          );
+          return;
+        }
+        if (!task.canControl) throw new AgentError("forbidden");
+        if (
+          !(await consent(
+            "Continue from a complete read checkpoint with a fresh model request? Prior bounded observations will be sent again; quota applies. No previous effect will replay. Remaining attempts: " +
+              view.remainingAttempts +
+              ". Omitted observations: " +
+              view.omittedObservations,
+            "Continue",
+          ))
+        )
+          return;
+        const next = await client.command({
+          type: "task.resume",
+          taskId: task.taskId,
+          checkpointRevision: view.checkpointRevision,
+          expectedControlRevision: task.controlRevision ?? 0,
+          allowWorkspaceContext: true,
+        });
+        await observe(next);
+        return;
+      }
       if (kind === "reviewCommands") {
         if (!current) return;
         const rows = await client.executions(current.taskId);
@@ -502,6 +538,23 @@ export function activate(context: vscode.ExtensionContext) {
       if (!disposed) render();
     }
   }
+  const leaseTimer = setInterval(() => {
+    if (!connected || !panel || !current?.canControl) return;
+    const task = current;
+    void client
+      .command({
+        type: "task.renew-control",
+        taskId: task.taskId,
+        expectedControlRevision: task.controlRevision ?? 0,
+      })
+      .catch(async (e) => {
+        error = safeError(e);
+        try {
+          current = await client.task(task.taskId);
+        } catch {}
+        render();
+      });
+  }, 20000);
   const guardTimer = setInterval(() => {
     void reportEditors().catch((e) => {
       error = safeError(e);
@@ -534,6 +587,7 @@ export function activate(context: vscode.ExtensionContext) {
     {
       dispose() {
         clearInterval(guardTimer);
+        clearInterval(leaseTimer);
         for (const timer of outputPollers.values()) clearInterval(timer);
       },
     },

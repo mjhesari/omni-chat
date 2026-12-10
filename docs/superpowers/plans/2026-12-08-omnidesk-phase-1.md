@@ -2,7 +2,7 @@
 
 > Execution follows the active user/repository instructions. Template skill references do not authorize delegation or installing missing skills. Checkboxes record verified milestone work.
 
-**Approval gate:** The user's successive M0–M2 instructions authorize the delivered preparation, paired read-only runtime and model loop. See [M0](../../phase-1-architecture/m0-report.md), [M1](../../phase-1-architecture/m1-report.md), [M2 evidence](../../phase-1-architecture/m2-report.md) and the [detailed M2 plan](2026-12-09-m2-read-only-model-agent.md). M3 source is delivered with IDE/VSIX acceptance pending; M4 implements a bounded reviewed single-file slice; M5 adds bounded isolated Node/npm execution; M6–M7 remain future implementation. Free commands remain disabled.
+**Approval gate:** The user's successive M0–M2 instructions authorize the delivered preparation, paired read-only runtime and model loop. See [M0](../../phase-1-architecture/m0-report.md), [M1](../../phase-1-architecture/m1-report.md), [M2 evidence](../../phase-1-architecture/m2-report.md) and the [detailed M2 plan](2026-12-09-m2-read-only-model-agent.md). M3 source is delivered with IDE/VSIX acceptance pending; M4 implements a bounded reviewed single-file slice; M5 adds bounded isolated Node/npm execution; M6 adds bounded read recovery; M7 release evidence remains pending. Free commands remain disabled.
 
 **Goal:** Deliver web and VS Code/Cursor clients for one local workspace-bounded agent runtime, while preserving general chat and OmniRoute management.
 
@@ -149,6 +149,8 @@ Most interfaces below remain future design. M1's actual subset and names live in
 
 ## M6 — checkpoint resume, crash reconciliation and budgets
 
+**Current bounded slice:** [M6 report](../../phase-1-architecture/m6-report.md), [detailed plan](2026-12-09-m6-safe-recovery.md). Complete read checkpoints, fresh child attempts/shared budgets, controller leases and native reconciliation are implemented. Effectful task resume, wire/provider continuation and broad failure-injection/editor release acceptance remain unsupported/unverified.
+
 **Goal:** Supported cancel/reconnect/resume semantics with no side-effect replay. **Dependencies:** M5.
 
 **Files:** future runtime storage/recovery/checkpoints and engine state-machine/context; protocol snapshot/lease logic; web/IDE resume/recovery views; tests `tests/agent/recovery.test.ts`, `replay.test.ts`, `lease.test.ts`.
@@ -183,4 +185,4 @@ M1 adds `build:protocol`, `build:agent`, `agent`, `test:agent` and `test:agent:u
 
 Requirements map: web/IDE shared engine M1–M3; workspace/context/Git M0–M2/M5; diffs and approved file effects M4; terminal/test/build M5; cancellation/reconnect/supported resume M1–M6; OmniRoute capability/selection M2; authentication/permissions/limits M0–M7. Scope exclusions remain unchanged. Review Focus cases each have named tests above. Dependencies follow the interface ownership declared here; no client bypasses runtime authority.
 
-M0–M2 are delivered as bounded milestones. M3 source is implemented but editor/VSIX acceptance remains unchecked; M4 implements a bounded single-file slice; M5 adds bounded isolated profiles; M6–M7 remain unimplemented. Next priorities are M3 editor acceptance → approved file changes (M4) → isolated commands (M5) → checkpoint recovery (M6) → release evidence (M7). No real workspace/profile was adopted or capability grant seeded automatically during development.
+M0–M2 are delivered as bounded milestones. M3 source is implemented but editor/VSIX acceptance remains unchecked; M4 implements a bounded single-file slice; M5 adds bounded isolated profiles; M6 adds bounded read recovery; M7 release acceptance remains pending. Next priorities are M3 editor acceptance → approved file changes (M4) → isolated commands (M5) → checkpoint recovery (M6) → release evidence (M7). No real workspace/profile was adopted or capability grant seeded automatically during development.

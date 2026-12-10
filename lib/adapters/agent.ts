@@ -55,7 +55,13 @@ async function request(path: string, signal: AbortSignal, body?: unknown) {
   }
 }
 export const agentAdapter = {
-  async recovery(taskId:string,signal:AbortSignal){return decodeRecovery(await(await request("recovery?"+new URLSearchParams({taskId}),signal)).json());},
+  async recovery(taskId: string, signal: AbortSignal) {
+    return decodeRecovery(
+      await (
+        await request("recovery?" + new URLSearchParams({ taskId }), signal)
+      ).json(),
+    );
+  },
   async executor(signal: AbortSignal) {
     const v = record(await (await request("executor", signal)).json());
     if (typeof v.available !== "boolean") throw new AgentError("unavailable");
@@ -280,9 +286,11 @@ export const agentAdapter = {
       !response.headers.get("content-type")?.startsWith("text/event-stream")
     )
       throw new AgentError("unavailable");
+    let expected = afterSeq + 1;
     for await (const data of sseData(response.body)) {
       const event = decodeEvent(JSON.parse(data));
-      if (event.taskId !== taskId) throw new AgentError("unavailable");
+      if (event.taskId !== taskId || event.seq !== expected++)
+        throw new AgentError("unavailable");
       yield event;
     }
   },

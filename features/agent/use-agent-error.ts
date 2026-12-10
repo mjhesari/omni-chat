@@ -1,8 +1,9 @@
 "use client";
+import { useCallback } from "react";
 import { useI18n } from "@/lib/i18n";
 export function useAgentError() {
   const { t } = useI18n();
-  return (error: unknown) => {
+  return useCallback((error: unknown) => {
     const code =
       error && typeof error === "object" && "code" in error ? error.code : "";
     if (code === "invalid_request")
@@ -56,5 +57,5 @@ export function useAgentError() {
                 "اتصال محلی در دسترس نیست. Runtime را بررسی و دوباره تلاش کنید.",
                 "Local connection unavailable. Check the runtime and try again.",
               );
-  };
+  }, [t]);
 }

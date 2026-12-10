@@ -146,9 +146,21 @@ export async function handleAgent(request: Request, segments: string[]) {
     }
     if (request.method !== "GET") throw new AgentError("invalid_request");
     const query = new URL(request.url).searchParams;
-    if(path === "recovery") {
-      if([...query.keys()].some((k)=>k!=="taskId")||query.getAll("taskId").length!==1)throw new AgentError("invalid_request");
-      return json(await nativeJson(await sessionRequest(session,"/v1/recovery?"+new URLSearchParams({taskId:id(query.get("taskId"))}))));
+    if (path === "recovery") {
+      if (
+        [...query.keys()].some((k) => k !== "taskId") ||
+        query.getAll("taskId").length !== 1
+      )
+        throw new AgentError("invalid_request");
+      return json(
+        await nativeJson(
+          await sessionRequest(
+            session,
+            "/v1/recovery?" +
+              new URLSearchParams({ taskId: id(query.get("taskId")) }),
+          ),
+        ),
+      );
     }
     if (path === "executor")
       return json(
@@ -252,6 +264,11 @@ export async function handleAgent(request: Request, segments: string[]) {
           ),
         );
       if (segments.length === 3 && segments[2] === "events") {
+        if (
+          [...query.keys()].some((key) => key !== "afterSeq") ||
+          query.getAll("afterSeq").length > 1
+        )
+          throw new AgentError("invalid_request");
         const after = query.get("afterSeq") ?? "0";
         if (!/^\d{1,10}$/.test(after)) throw new AgentError("invalid_request");
         const upstream = await sessionRequest(

@@ -1,4 +1,4 @@
-# OmniDesk Local Agent (M3–M5 source preview)
+# OmniDesk Local Agent (M3–M6 source preview)
 
 A thin VS Code adapter for the same read-only Local Agent used by OmniDesk Web. No Next server is needed while operating an already configured Agent. Requires one **trusted local file workspace**, the same OS user, and a separately started Agent registered for that exact canonical directory. Remote/WSL/SSH/container, virtual and multi-root windows are rejected.
 
@@ -54,3 +54,9 @@ While connected, native host reports dirty saved-file paths on document changes 
 ## M5 isolated command review
 
 The new task mode **Answer with isolated test/build proposals** gives only a proposal tool. In **Review command execution**, inspect profile/snapshot/image/limits, then approve/reject; a second local terminal confirmation is required. Runtime must have an explicitly configured compatible local Docker image/socket. The extension has no shell/terminal executor or Docker credentials. OutputChannel displays bounded untrusted text; choose the command again to cancel/observe. Result source changes become separate M4 proposals. See [M5 report](../../docs/phase-1-architecture/m5-report.md). Actual IDE interaction and VSIX compatibility remain untested.
+
+## M6 control and read continuation
+
+While the owning task panel is open, the extension renews its 60-second control lease every 20 seconds. Panel close/suspension/network loss can expire authority and stop model/owned command execution. Reopen/attach retrieves history; choose **Take control** explicitly after expiry.
+
+**Recovery / Continue** explains supported/unsupported state and prompts before a fresh model/context request. Only cancelled/interrupted pure read tasks with complete read checkpoints can create a new bounded attempt. It never replays old model streams, file effects or commands. All attempts share durable budgets. Unknown outcomes require disk/container inspection and native terminal `RECONCILE <task-id>`; effectful task continuation remains unsupported. See [M6 report](../../docs/phase-1-architecture/m6-report.md). Actual IDE host behavior remains untested.

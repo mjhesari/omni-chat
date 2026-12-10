@@ -92,7 +92,7 @@ export async function createLocalRuntime(options: RuntimeOptions) {
   let store: Store | undefined;
   let server: http.Server | undefined;
   let inspection: InspectionRuntime | undefined;
-  let leaseTimer:ReturnType<typeof setInterval>|undefined;
+  let leaseTimer: ReturnType<typeof setInterval> | undefined;
   const discovery = path.join(state, "discovery.json");
   const release = async () => {
     try {
@@ -168,10 +168,10 @@ export async function createLocalRuntime(options: RuntimeOptions) {
       gateway,
       changes,
       executions,
-      options.now??Date.now,
+      options.now ?? Date.now,
     );
     const engine = inspection;
-    leaseTimer=setInterval(()=>engine.expireLeases(),1000);
+    leaseTimer = setInterval(() => engine.expireLeases(), 1000);
     leaseTimer.unref();
     const db = store;
     const grants = new Grants(
@@ -280,9 +280,14 @@ export async function createLocalRuntime(options: RuntimeOptions) {
         const access = bearer.slice(7);
         const actor = grants.authenticate(access);
         engine.expireLeases();
-        if(req.method === "GET" && url.pathname === "/v1/recovery"){
-          if([...url.searchParams.keys()].some((k)=>k!=="taskId")||url.searchParams.getAll("taskId").length!==1)throw new AgentError("invalid_request");
-          json(res,engine.recovery.view(id(url.searchParams.get("taskId"))));return;
+        if (req.method === "GET" && url.pathname === "/v1/recovery") {
+          if (
+            [...url.searchParams.keys()].some((k) => k !== "taskId") ||
+            url.searchParams.getAll("taskId").length !== 1
+          )
+            throw new AgentError("invalid_request");
+          json(res, engine.recovery.view(id(url.searchParams.get("taskId"))));
+          return;
         }
         if (req.method === "GET" && url.pathname === "/v1/executor") {
           json(res, await executions.capability());
@@ -487,7 +492,12 @@ export async function createLocalRuntime(options: RuntimeOptions) {
           return;
         }
         if (req.method === "POST" && url.pathname === "/v1/commands") {
-          json(res, await engine.command(actor, payload));
+          json(
+            res,
+            await engine.command(actor, payload, () => {
+              grants.authenticate(access);
+            }),
+          );
           return;
         }
         const match = /^\/v1\/tasks\/([0-9a-f-]+)(\/events)?$/.exec(
@@ -500,6 +510,11 @@ export async function createLocalRuntime(options: RuntimeOptions) {
             json(res, engine.task(taskId, actor));
             return;
           }
+          if (
+            [...url.searchParams.keys()].some((key) => key !== "afterSeq") ||
+            url.searchParams.getAll("afterSeq").length > 1
+          )
+            throw new AgentError("invalid_request");
           let seq = Number(url.searchParams.get("afterSeq") ?? 0);
           if (
             !Number.isSafeInteger(seq) ||
@@ -574,7 +589,11 @@ export async function createLocalRuntime(options: RuntimeOptions) {
       url: `http://${host}`,
       issuePairing: () => grants.issue(),
       clearEditorGuards: () => changes.editors.clear(),
-      reconcileTask: async(taskId:string)=>{engine.task(id(taskId));await executions.reconcileTask(taskId);engine.recovery.reconcile(taskId);},
+      reconcileTask: async (taskId: string) => {
+        engine.task(id(taskId));
+        await executions.reconcileTask(taskId);
+        engine.recovery.reconcile(taskId);
+      },
       revokeAll: () => {
         grants.revokeAll();
         for (const row of db.db.prepare("SELECT client FROM grants").all())

@@ -54,18 +54,18 @@ test("two clients share one task, CAS takeover is explicit and old owner cannot 
     assert.equal(runtime.task(taskId).status, "queued");
     runtime.accept(ide, command({ type: "task.cancel", taskId }));
     assert.equal(runtime.task(taskId).status, "cancelled");
-    assert.throws(
-      () =>
-        runtime.accept(
-          web,
-          command({
-            type: "task.acquire-control",
-            taskId,
-            expectedControlRevision: 1,
-          }),
-        ),
-      code("conflict"),
+    runtime.accept(
+      web,
+      command({
+        type: "task.acquire-control",
+        taskId,
+        expectedControlRevision: 1,
+      }),
     );
+    assert.equal(runtime.task(taskId).status, "cancelled");
+    assert.equal(runtime.task(taskId, web).canControl, true);
+    assert.equal(runtime.task(taskId, ide).canControl, false);
+    assert.equal(runtime.task(taskId).controlRevision, 2);
     const events = store.events(taskId, 0);
     assert.ok(events.some((event) => event.body.type === "task.control"));
     assert.deepEqual(
@@ -73,7 +73,7 @@ test("two clients share one task, CAS takeover is explicit and old owner cannot 
       events.map((_, i) => i + 1),
     );
     assert.ok(!JSON.stringify(runtime.task(taskId, ide)).includes(ide));
-    assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 5);
+    assert.equal(store.db.prepare("PRAGMA user_version").get().user_version, 6);
   } finally {
     await runtime.stop();
     store.db.close();

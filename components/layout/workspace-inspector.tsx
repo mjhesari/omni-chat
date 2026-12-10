@@ -119,7 +119,7 @@ export function WorkspaceInspector({
             <div className="inspector-links">
               <Link href="/projects" onClick={navigate} aria-label={t("باز کردن پروژه‌های محلی", "Open local projects")}><FolderOpen size={16} aria-hidden="true" />{t("پروژه‌های محلی", "Local projects")}<ChevronRight size={14} aria-hidden="true" /></Link>
               <Link href="/gateway/models" onClick={navigate} aria-label={t("باز کردن مدل‌ها", "Open models")}><Cpu size={16} aria-hidden="true" />{t("مدل‌ها")}<ChevronRight size={14} aria-hidden="true" /></Link>
-              <Link href="/settings/appearance" onClick={navigate} aria-label={t("باز کردن تنظیمات ظاهر", "Open appearance settings")}><Settings2 size={16} aria-hidden="true" />{t("ظاهر و دسترس‌پذیری")}<ChevronRight size={14} aria-hidden="true" /></Link>
+              <Link href="/settings/appearance" onClick={navigate} aria-label={`${t("ظاهر و دسترس‌پذیری")} (${t("دسترسی سریع", "Quick access")})`}><Settings2 size={16} aria-hidden="true" />{t("ظاهر و دسترس‌پذیری")}<ChevronRight size={14} aria-hidden="true" /></Link>
             </div>
           </>
         )}

@@ -24,7 +24,7 @@
 - [x] Add inspector views for context, recent conversations and the model catalog with native keyboard-accessible controls.
 - [x] Adapt chat welcome, messages and composer to the reference's desktop workspace proportions; keep all existing chat actions.
 - [x] Make management, catalog, analytics, settings and agent surfaces use the same visual system and fit narrower workspace panes.
-- [ ] At the end of implementation, run `npm run lint && npm run typecheck` once; fix failures and rerun only a failed command once. Run only relevant existing gateway/management suites when their required server is available, without running a build.
+- [x] At the end of implementation, run `npm run lint && npm run typecheck`; fix failures and rerun only a failed command once. Run only relevant existing gateway/management suites when their required server is available, without running a build.
 
 ## Review Focus
 
@@ -34,4 +34,11 @@
 - Chat streaming, model selection, storage notices and existing project review actions retain their behavior.
 - Empty, unavailable and mock states remain truthful and offer the existing appropriate actions.
 
-The local code graph has no index for this workspace; source inspection is the structural fallback. Browser tooling will be used if available, subject to the repository's end-of-phase verification restriction.
+## Verification evidence
+
+- Lint and both TypeScript checks completed successfully. A hook dependency warning in the concurrently added recovery panel was resolved by stabilizing the error callback; only the failed lint command was retried.
+- The existing localhost development server was used for visual review. Desktop screenshots covered chat, projects, models and appearance settings. Thirteen internal routes had no document or workspace horizontal overflow; mobile chat, projects, models and appearance settings also fit their viewport.
+- The inspector view controls, closing and focus restoration, mobile dialogs, model picker, and chat rendering were exercised. Final chat and mobile inspector Axe audits reported no violations; browser runtime errors were empty.
+- Ready-model and response rendering used isolated browser interception, with no inference request sent to a real model. The actual saved connection returned a permission error during the initial review.
+- Gateway/management suites were not run against the older production output, which predates this redesign. No Next.js production build was run.
+- The local code graph has no index for this workspace; source inspection was the structural fallback.

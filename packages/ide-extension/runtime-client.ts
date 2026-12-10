@@ -57,14 +57,37 @@ export class RuntimeClient {
         this.refresh = (async () => {
           // Remove spent refresh material before rotation. A crash requires re-pairing.
           await this.secrets.delete(this.key(root));
-          await rotateGrant(session.tokens,()=>generation===this.generation?this.session?.tokens:undefined,
-            async(tokens)=>decodeTokens(await nativeJson(await nativeRequest(target,"/v1/refresh",{refreshToken:tokens.refreshToken}))),
-            (tokens)=>{session.tokens=tokens;},async(tokens)=>{await nativeRequest(target,"/v1/revoke",{},tokens.accessToken);});
-          if(generation!==this.generation||workspaceRoot()!==root)throw new AgentError("unauthorized");
+          await rotateGrant(
+            session.tokens,
+            () =>
+              generation === this.generation ? this.session?.tokens : undefined,
+            async (tokens) =>
+              decodeTokens(
+                await nativeJson(
+                  await nativeRequest(target, "/v1/refresh", {
+                    refreshToken: tokens.refreshToken,
+                  }),
+                ),
+              ),
+            (tokens) => {
+              session.tokens = tokens;
+            },
+            async (tokens) => {
+              await nativeRequest(target, "/v1/revoke", {}, tokens.accessToken);
+            },
+          );
+          if (generation !== this.generation || workspaceRoot() !== root)
+            throw new AgentError("unauthorized");
           await this.secrets.store(this.key(root), JSON.stringify(session));
+          if (generation !== this.generation)
+            await this.secrets.delete(this.key(root));
         })()
           .catch(async () => {
-            if(generation===this.generation){this.session = undefined;this.bound = undefined;await this.secrets.delete(this.key(root));}
+            if (generation === this.generation) {
+              this.session = undefined;
+              this.bound = undefined;
+              await this.secrets.delete(this.key(root));
+            }
             throw new AgentError("unauthorized");
           })
           .finally(() => {
@@ -87,7 +110,11 @@ export class RuntimeClient {
         signal,
       );
     } catch (error) {
-      if (error instanceof AgentError && error.code === "unauthorized")
+      if (
+        error instanceof AgentError &&
+        error.code === "unauthorized" &&
+        this.session?.tokens === tokens
+      )
         await this.forget();
       throw error;
     }
@@ -222,7 +249,13 @@ export class RuntimeClient {
       }),
     };
   }
-  async recovery(taskId:string){return decodeRecovery(await this.json("/v1/recovery?"+new URLSearchParams({taskId:id(taskId)})));}
+  async recovery(taskId: string) {
+    return decodeRecovery(
+      await this.json(
+        "/v1/recovery?" + new URLSearchParams({ taskId: id(taskId) }),
+      ),
+    );
+  }
   async executions(taskId: string) {
     const v = record(
       await this.json(

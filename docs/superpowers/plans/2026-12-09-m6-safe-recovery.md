@@ -16,12 +16,16 @@
 - Controller lease 60s; browser/IDE renew every 20s only after explicit start/takeover/attach by the current owner. Renew cannot resurrect an expired lease; explicit takeover is required. Startup expires old leases, never restarts a task or effect.
 - Unknown outcomes remain interrupted with a visible reason; native operator can record explicit reconciliation only after inspecting disk/container state. No rollback/replay decision endpoint in model/webview data.
 - Event replay uses snapshot baseline plus strictly monotonic task/seq validation; invalid future cursors fail visibly. No event retention/pruning is introduced, so old valid cursors remain supported.
-- AGENTS final-only verification applies. A pending M6-specific permission question covers final Agent build and temporary synthetic recovery/lease tests; prior phase exceptions are not reused.
+- AGENTS final-only verification applies. The user explicitly approved the M6-specific exception for final Agent build and temporary synthetic recovery/lease tests; prior phase exceptions were not reused.
 
 ## Tasks
 
-- [ ] Protocol recovery commands/views/events and schema v6 (leases, recovery checkpoints, lineage budgets, reconciliation receipts).
-- [ ] Portable Engine boundary/charge callbacks; Runtime recovery service (source validation, dedup/consume/new attempt, budgets, native reconciliation) and lease enforcement across model/apply/execution.
-- [ ] Web/IDE explicit resume/takeover/renew UI, snapshot/cursor handling and native reconciliation instructions; BFF token-refresh race protection.
-- [ ] Synthetic crash/checkpoint/lease/cursor/concurrency tests and truthful runbook/report.
-- [ ] One final lint/typecheck; if approved, Agent build + focused recovery/touched regressions only. Retry only failed command once after fixes; no live model, image provisioning or real-workspace effects.
+- [x] Protocol recovery commands/views/events and schema v6 (leases, recovery checkpoints, lineage budgets, reconciliation receipts).
+- [x] Portable Engine boundary/charge callbacks; Runtime recovery service (source validation, dedup/consume/new attempt, budgets, native reconciliation) and lease enforcement across model/apply/execution.
+- [x] Web/IDE explicit resume/takeover/renew UI, snapshot/cursor handling and native reconciliation instructions; BFF token-refresh race protection.
+- [x] Synthetic crash/checkpoint/lease/cursor/concurrency tests and truthful runbook/report.
+- [x] One final lint/typecheck; if approved, Agent build + focused recovery/touched regressions only. Retry only failed command once after fixes; no live model, image provisioning or real-workspace effects.
+
+## Final evidence
+
+Static checks and Agent build exited 0. Of 47 unique focused cases, 46 passed on the initial run; one historical cancelled-task takeover expectation was aligned with M6’s explicit recovery authority semantics and its single-file retry passed. No remaining failure. No production app/VSIX/editor/browser check, live model, image/container run or real-workspace effect occurred. See M6 report for exact supported modes, fixture evidence and remaining M7 acceptance.

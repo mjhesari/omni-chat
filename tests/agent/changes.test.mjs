@@ -431,3 +431,53 @@ test("terminal denial, revocation and control transfer while confirming stop com
     }
   }
 });
+test("lease expiry during local file approval blocks commit without changing disk", async () => {
+  let f;
+  f = fixture({
+    confirm: async () => {
+      f.store.db
+        .prepare("UPDATE tasks SET lease_expires=? WHERE id=?")
+        .run(Date.now() - 1, f.taskId);
+      return true;
+    },
+  });
+  try {
+    const p = await f.propose("create", "app/new.ts", "after");
+    f.complete();
+    await assert.rejects(f.service.decide(f.actor, f.decision(p), f.auth));
+    assert.equal(fs.existsSync(path.join(f.root, "app/new.ts")), false);
+    assert.equal(
+      f.store.db.prepare("SELECT COUNT(*) AS n FROM change_journal").get().n,
+      0,
+    );
+  } finally {
+    f.close();
+  }
+});
+test("late queued work after async preimage check blocks the final file commit", async () => {
+  const f = fixture();
+  try {
+    const p = await f.propose("create", "app/new.ts", "after");
+    f.complete();
+    const read = f.files.exactText.bind(f.files);
+    let checks = 0;
+    f.files.exactText = async (...args) => {
+      try {
+        return await read(...args);
+      } finally {
+        if (++checks === 3) f.store.create(f.workspace, f.actor);
+      }
+    };
+    await assert.rejects(
+      f.service.decide(f.actor, f.decision(p), f.auth),
+      code("busy"),
+    );
+    assert.equal(fs.existsSync(path.join(f.root, "app/new.ts")), false);
+    assert.equal(
+      f.store.db.prepare("SELECT COUNT(*) AS n FROM change_journal").get().n,
+      0,
+    );
+  } finally {
+    f.close();
+  }
+});

@@ -40,7 +40,11 @@ test("pair only after local confirmation, inspect files, search and recover even
   ).json();
   await page.goto("/projects");
   await expect(
-    page.getByRole("heading", { name: "پروژه‌های محلی", exact: true }),
+    page.getByRole("heading", {
+      name: "پروژه‌های محلی",
+      exact: true,
+      level: 1,
+    }),
   ).toBeVisible();
   await page.getByLabel("کد اتصال یک‌بارمصرف", { exact: true }).fill(code);
   await page
@@ -120,7 +124,11 @@ test("English setup remains readable on desktop and mobile", async ({
   ]);
   await page.goto("/projects");
   await expect(
-    page.getByRole("heading", { name: "Local projects", exact: true }),
+    page.getByRole("heading", {
+      name: "Local projects",
+      exact: true,
+      level: 1,
+    }),
   ).toBeVisible();
   await page.getByText("Start the Local Agent", { exact: true }).click();
   await expect(page.locator(".agent-setup pre")).toContainText(

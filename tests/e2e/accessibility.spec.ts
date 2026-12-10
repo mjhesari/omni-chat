@@ -82,16 +82,28 @@ test("@a11y chat details and help dialogs", async ({ page }) => {
   await expect(dialog.getByRole("alert")).toBeVisible();
   await audit(page, "invalid conversation parameters");
   await trapAndClose(page, dialog, trigger);
-  const help = page
+  let help = page
     .locator(".topbar")
     .getByRole("button", { name: "دربارهٔ این نسخه", exact: true });
+  let returnTarget = help;
+  if (!(await help.isVisible())) {
+    const menu = page.getByRole("button", {
+      name: "باز کردن منوی اصلی",
+      exact: true,
+    });
+    await menu.click();
+    help = page
+      .getByRole("dialog", { name: "منوی اصلی OmniDesk", exact: true })
+      .getByRole("button", { name: /^دربارهٔ این نسخه/ });
+    returnTarget = menu;
+  }
   await help.click();
   dialog = page.getByRole("dialog", {
     name: "اولین قدم، یک فضای آشنا",
     exact: true,
   });
   await audit(page, "help dialog");
-  await trapAndClose(page, dialog, help);
+  await trapAndClose(page, dialog, returnTarget);
 });
 
 test("@a11y model, provider, comparison and combo dialogs", async ({

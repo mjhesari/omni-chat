@@ -169,8 +169,18 @@ export interface AgentCommand {
         allowChangeProposals?: boolean;
         allowCommandProposals?: boolean;
       }
-    | {type:"task.renew-control";taskId:string;expectedControlRevision:number}
-    | {type:"task.resume";taskId:string;checkpointRevision:number;expectedControlRevision:number;allowWorkspaceContext:true}
+    | {
+        type: "task.renew-control";
+        taskId: string;
+        expectedControlRevision: number;
+      }
+    | {
+        type: "task.resume";
+        taskId: string;
+        checkpointRevision: number;
+        expectedControlRevision: number;
+        allowWorkspaceContext: true;
+      }
     | { type: "task.cancel"; taskId: string }
     | {
         type: "task.acquire-control";
@@ -201,8 +211,8 @@ export interface AgentEvent {
     | { type: "task.control"; controlRevision: number }
     | { type: "change.proposed" | "change.resolved"; proposalId: string }
     | { type: "execution.updated"; executionId: string }
-    | {type:"task.checkpoint";checkpointRevision:number}
-    | {type:"task.resumed";nextTaskId:string};
+    | { type: "task.checkpoint"; checkpointRevision: number }
+    | { type: "task.resumed"; nextTaskId: string };
 }
 export function decodeCommand(input: unknown): AgentCommand {
   const v = record(input);
@@ -241,10 +251,27 @@ export function decodeCommand(input: unknown): AgentCommand {
       if (body.allowWorkspaceContext !== true)
         throw new AgentError("forbidden");
     } else throw new AgentError("invalid_request");
-  } else if(body.type === "task.resume"){
-    exact(body,["type","taskId","checkpointRevision","expectedControlRevision","allowWorkspaceContext"]);id(body.taskId);
-    if(body.allowWorkspaceContext!==true||!Number.isSafeInteger(body.checkpointRevision)||Number(body.checkpointRevision)<1||!Number.isSafeInteger(body.expectedControlRevision)||Number(body.expectedControlRevision)<0)throw new AgentError("invalid_request");
-  } else if (body.type === "task.acquire-control" || body.type === "task.renew-control") {
+  } else if (body.type === "task.resume") {
+    exact(body, [
+      "type",
+      "taskId",
+      "checkpointRevision",
+      "expectedControlRevision",
+      "allowWorkspaceContext",
+    ]);
+    id(body.taskId);
+    if (
+      body.allowWorkspaceContext !== true ||
+      !Number.isSafeInteger(body.checkpointRevision) ||
+      Number(body.checkpointRevision) < 1 ||
+      !Number.isSafeInteger(body.expectedControlRevision) ||
+      Number(body.expectedControlRevision) < 0
+    )
+      throw new AgentError("invalid_request");
+  } else if (
+    body.type === "task.acquire-control" ||
+    body.type === "task.renew-control"
+  ) {
     exact(body, ["type", "taskId", "expectedControlRevision"]);
     id(body.taskId);
     if (
@@ -284,8 +311,10 @@ export function decodeSnapshot(input: unknown): TaskSnapshot {
     (!Number.isSafeInteger(v.controlRevision) || Number(v.controlRevision) < 0)
   )
     throw new AgentError("invalid_request");
-  if(v.resumedFrom!==undefined)id(v.resumedFrom);
-  for(const n of [v.leaseExpiresAt,v.attempt])if(n!==undefined&&(!Number.isSafeInteger(n)||Number(n)<0))throw new AgentError("invalid_request");
+  if (v.resumedFrom !== undefined) id(v.resumedFrom);
+  for (const n of [v.leaseExpiresAt, v.attempt])
+    if (n !== undefined && (!Number.isSafeInteger(n) || Number(n) < 0))
+      throw new AgentError("invalid_request");
   if (v.canControl !== undefined && typeof v.canControl !== "boolean")
     throw new AgentError("invalid_request");
   if (
@@ -354,9 +383,14 @@ export function decodeEvent(input: unknown): AgentEvent {
       throw new AgentError("invalid_request");
   } else if (b.type === "change.proposed" || b.type === "change.resolved") {
     id(b.proposalId);
-  } else if(b.type === "task.checkpoint"){
-    if(!Number.isSafeInteger(b.checkpointRevision)||Number(b.checkpointRevision)<1)throw new AgentError("invalid_request");
-  } else if(b.type === "task.resumed"){id(b.nextTaskId);
+  } else if (b.type === "task.checkpoint") {
+    if (
+      !Number.isSafeInteger(b.checkpointRevision) ||
+      Number(b.checkpointRevision) < 1
+    )
+      throw new AgentError("invalid_request");
+  } else if (b.type === "task.resumed") {
+    id(b.nextTaskId);
   } else if (b.type === "execution.updated") {
     id(b.executionId);
   } else if (b.type === "task.control") {

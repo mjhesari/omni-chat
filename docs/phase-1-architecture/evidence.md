@@ -1,5 +1,7 @@
 # Evidence and planning verification
 
+**M6 update:** bounded pure-read continuation, shared attempt budgets, controller leases and native unknown-effect reconciliation now have source implementation. See [M6 report](m6-report.md) for supported/unsupported modes and actual evidence; older absence statements remain historical.
+
 **M5 update:** opted-in command proposals and explicitly confirmed isolated Node/npm profiles now have a bounded implementation; Docker/image provisioning is manual and default-off. See [M5 report](m5-report.md) for actual evidence/limits; older absence statements below are historical.
 
 **M4 update:** opted-in model proposals and reviewed single-file effects now have source implementation. See [M4 report](m4-report.md) for actual scope, explicit default-disabled apply, cooperative editor guards, filesystem limits and final fixture evidence; broader baseline absence statements are historical.
@@ -58,3 +60,11 @@ User explicitly authorized end-of-phase Agent build and synthetic file-change fi
 ## M5 final evidence — 2026-12-09
 
 User explicitly authorized final temporary/synthetic/container checks without image provisioning or real-workspace execution. Static checks and Agent build exited 0; 31 relevant cases passed, then two explicitly opted-in real-container cases passed against an existing full image ID. Fixtures covered Node tests/npm build, no network/live-root mounts, resource flags, nonroot/read-only rootfs, cancellation/descendants and output bound. No credentials/ENV values were output, image downloaded/built or actual user source executed. See [M5 report](m5-report.md) for exact image identity and remaining platform/editor/security limits. Structural graph again reported this workspace unindexed; direct source reads were used.
+
+## M6 final evidence — 2026-12-09
+
+The user explicitly approved final Agent build and temporary synthetic recovery/lease checks. Static checks/build exited 0; 47 unique relevant cases now have passing evidence after updating one historical takeover expectation and retrying only that file once. Native fake-gateway coverage includes concurrent deduplicated resume, no inference on replay/takeover, source/profile validation and expiry; related effect fixtures verify lease gating/owned-executor abort. No live model, Docker/image change, production app/VSIX build or actual editor/browser test occurred. See [M6 report](m6-report.md). Structural graph lookup reported the project unindexed, so direct source reads were used.
+
+## M7 current evidence — 2026-12-10
+
+Independent Runtime review identified three concrete issues (final async effect guards, empty-checkpoint root validation, cancellation cleanup rejection); fixes and regressions passed in the current 62-case Agent suite including existing-image Docker. Four contract scripts, pure IDE tests, production/Agent/VSIX builds and actual Cursor disposable-host smoke have passing evidence. Browser gateway/management/Agent suites passed their recorded cases. After separate explicit authorization beyond the original retry cap, the corrected mobile-help and English-settings cases each passed their final targeted run; no unresolved observed verification failure remains (one deliberate general-UI skip remains). Full Phase 1 scope remains incomplete. Exact outcomes, retry history, artifact hash and editor/version boundaries: [M7 report](m7-report.md), [matrix](m7-release-matrix.md), [artifacts](m7-artifacts.md). No live model, image/editor provisioning, main-profile installation or publication occurred.

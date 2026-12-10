@@ -32,8 +32,8 @@ export type EngineEvent =
   | { type: "tool.started"; callId: string; name: ToolName }
   | { type: "tool.completed"; callId: string; name: ToolName; ok: boolean };
 export interface EnginePorts {
-  charge?: (kind:"request"|"tool")=>void;
-  checkpoint?: (observations:{name:ToolName;result:unknown}[])=>void;
+  charge?: (kind: "request" | "tool") => void;
+  checkpoint?: (observations: { name: ToolName; result: unknown }[]) => void;
   model: ModelPort;
   tools: ToolPort;
   beforeRound: () => void | Promise<void>;

@@ -1,3 +1,4 @@
+import { assertEffectsIdle } from "../security/effects.js";
 import { assertControlLease } from "../recovery/leases.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -172,7 +173,7 @@ export class ExecutionService {
         .prepare("SELECT owner FROM tasks WHERE id=?")
         .get(spec.taskId);
     if (row?.owner !== actor) throw new AgentError("forbidden");
-    assertControlLease(this.store,spec.taskId,actor,revision);
+    assertControlLease(this.store, spec.taskId, actor, revision);
     if ((task.controlRevision ?? 0) !== revision)
       throw new AgentError("conflict");
     return task;
@@ -272,6 +273,7 @@ export class ExecutionService {
       await check();
       reauthorize();
       this.authorize(spec, actor, decision.expectedControlRevision);
+      assertEffectsIdle(this.store);
       const controller = new AbortController();
       this.active.set(spec.id, controller);
       this.store.db
@@ -416,11 +418,23 @@ export class ExecutionService {
       this.active.delete(spec.id);
     }
   }
-  abortTask(taskId:string){for(const [id,controller] of this.active)if(this.get(id).taskId===taskId)controller.abort();}
-  async reconcileTask(taskId:string){
-    const rows=this.store.db.prepare("SELECT id,container FROM executions WHERE task=? AND status='interrupted' AND container IS NOT NULL").all(taskId);
-    if(rows.length&&!this.executor)throw new AgentError("unavailable");
-    for(const row of rows){await this.executor!.remove(String(row.container));this.store.db.prepare("UPDATE executions SET container=NULL WHERE id=?").run(String(row.id));}
+  abortTask(taskId: string) {
+    for (const [id, controller] of this.active)
+      if (this.get(id).taskId === taskId) controller.abort();
+  }
+  async reconcileTask(taskId: string) {
+    const rows = this.store.db
+      .prepare(
+        "SELECT id,container FROM executions WHERE task=? AND status='interrupted' AND container IS NOT NULL",
+      )
+      .all(taskId);
+    if (rows.length && !this.executor) throw new AgentError("unavailable");
+    for (const row of rows) {
+      await this.executor!.remove(String(row.container));
+      this.store.db
+        .prepare("UPDATE executions SET container=NULL WHERE id=?")
+        .run(String(row.id));
+    }
   }
   abortOwner(actor: string) {
     for (const [id, controller] of this.active) {
@@ -441,7 +455,11 @@ export class ExecutionService {
       .prepare(
         "SELECT id,container FROM executions WHERE status='interrupted' AND container IS NOT NULL",
       )
-      .all())
-      {await this.executor.remove(String(row.container));this.store.db.prepare("UPDATE executions SET container=NULL WHERE id=?").run(String(row.id));}
+      .all()) {
+      await this.executor.remove(String(row.container));
+      this.store.db
+        .prepare("UPDATE executions SET container=NULL WHERE id=?")
+        .run(String(row.id));
+    }
   }
 }

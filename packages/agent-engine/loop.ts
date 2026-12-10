@@ -237,7 +237,7 @@ export async function runTask(
         throw new AgentError("forbidden");
       return { call, ...decodeTool(call.function.name, args) };
     });
-    const observations:{name:ToolName;result:unknown}[]=[];
+    const observations: { name: ToolName; result: unknown }[] = [];
     messages.push(complete.message);
     for (const { call, name, args } of validated) {
       signal.throwIfAborted();
@@ -261,7 +261,7 @@ export async function runTask(
         };
       }
       signal.throwIfAborted();
-      if(ok)observations.push({name,result});
+      if (ok) observations.push({ name, result });
       const content = ports.redact(JSON.stringify(result));
       if (content.length > 12000) throw new AgentError("context_limit");
       messages.push({ role: "tool", tool_call_id: call.id, content });

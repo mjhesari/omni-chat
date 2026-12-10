@@ -215,3 +215,38 @@ New endpoints (native HMAC/bearer; matching BFF routes retain session and CSRF):
 Startup marks recorded running executions interrupted and attempts cleanup only of their recorded owned container names. If Docker cleanup cannot be confirmed, inspect/remove that specific `omnidesk-<execution-id>` container manually; never prune unrelated Docker state. See [M5 report](phase-1-architecture/m5-report.md) for evidence, residual trust boundaries and unverified editor behavior.
 
 M5 final evidence: static checks, Agent build, focused synthetic regressions and two real temporary-container cases completed without remaining failures. The real fixture included a dependency-free npm build; it does not establish support for arbitrary Next builds requiring excluded dependencies. [Full evidence and image identity](phase-1-architecture/m5-report.md).
+
+## Recovery and expiring control — M6
+
+Rebuild/restart the Agent and update Web/IDE clients together; private schema is now **v6**. Older clients do not renew leases and will lose control after 60 seconds. Startup expires old leases; it does not restart a model or effect. A BFF restart still requires re-pairing because browser sessions live in server memory.
+
+1. Owning task pages/panels renew control every 20 seconds. Closing, suspending or losing that UI lets control expire. Running inference/owned commands are stopped; exact stop timing includes timer/transport latency. Existing operation deadlines still apply.
+2. Reload/attach restores history only. If control expired, choose **Take control** explicitly; this issues a new revision/lease without starting inference. A stale client cannot renew or approve against the old revision.
+3. On a cancelled/interrupted **pure read** task, open **Recovery and budget** / IDE **Recovery / Continue**. If a complete read-round checkpoint exists, review omissions and remaining lineage budget and explicitly consent to another model request/context transmission. Continue opens a new task ID; the parent links to it.
+4. Retained file hashes, original selected context, profile, workspace and current controller must still match. Partial assistant streams and unfinished tool groups are not resumed. Limits across all attempts are 3 attempts, 6 requests, 12 tools and 64k output characters. Checkpoint text is deterministic prior read observations with provenance/truncation, not a semantic summary or current-source guarantee.
+5. Effect-capable tasks, inspect mode, failed/completed tasks, missing/consumed checkpoints and exhausted budgets show an unsupported reason. File/command effects never replay. A new task is a new consent/budget scope, not automatic recovery.
+6. For unknown outcomes, inspect on-disk pre/postimages and the specific owned container. Use `RECONCILE <task-id>` in the Agent terminal and approve that inspection record. Pending cleanup blocks acknowledgment. The record does not mark an unknown effect successful, replay it, rollback or unlock effect-task continuation; request a new reviewed repair proposal as needed.
+
+New protocol:
+
+| Contract | Fields |
+| --- | --- |
+| GET `/v1/recovery?taskId=<uuid>` | Supported reason, checkpoint revision, attempt/shared budgets, omitted/truncated metadata, optional next task ID; same BFF route |
+| `task.renew-control` through `/commands` | `{taskId,expectedControlRevision}`; same current actor and unexpired lease required |
+| `task.resume` through `/commands` | `{taskId,checkpointRevision,expectedControlRevision,allowWorkspaceContext:true}`; returns a fresh task ID, command-ID deduplicated |
+| Task snapshot additions | `leaseExpiresAt`, `attempt`, optional `resumedFrom`; existing viewer-relative `canControl` |
+| Events | `task.checkpoint` with revision; `task.resumed` with next task ID |
+
+All valid stored event cursors remain available because no retention pruning was added. Invalid future/duplicate-query cursors are rejected. Replay cannot start work. See [M6 report](phase-1-architecture/m6-report.md) for exact scope and remaining acceptance limits.
+
+M6 final checks leave no unresolved failure. The one historical test expecting cancelled-task takeover to fail was updated: explicit takeover is now permitted for recovery, and must leave the cancelled task unexecuted. Full evidence and unverified UI/provider/platform cases are in the [M6 report](phase-1-architecture/m6-report.md).
+
+## Release audit — M7
+
+See [M7 gate report](phase-1-architecture/m7-report.md) and [scope/evidence matrix](phase-1-architecture/m7-release-matrix.md). This is a local preview, not a claim that every original Phase 1 feature or platform is supported. Production build and VSIX generation do not themselves certify editor workflows or publish anything.
+
+Release checks use only fixtures: distinct loopback ports, temporary workspace/state/config, synthetic gateway responses and an already-present pinned container image. The existing-editor smoke harness installs only into a temporary profile and removes its owned test state. Never point a fixture at actual Agent state/project data. Follow current AGENTS.md and explicit phase-specific test authorization before running broad checks.
+
+Operator lifecycle: stop Agent with Ctrl+C; revoke grants with `REVOKE`; save/close editors before `CLEAR_EDITORS`; inspect unknown effects before `RECONCILE <task-id>`. Keep private state outside the selected workspace and back it up before schema downgrade/reset. Stop Runtime before manually removing state; this deletes retained history/grants/checkpoints. No retention/pruning policy or automatic rollback is provided.
+
+No public license/deployment/installer approval accompanies this audit. Code/image/daemon trust and unsupported Git/multi-root/effectful continuation remain in the release matrix.

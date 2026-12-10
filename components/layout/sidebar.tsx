@@ -155,7 +155,7 @@ export function Sidebar({
           </button>
         )}
       </div>
-      <Link href="/projects" className="workspace-identity" onClick={onClose} aria-label={t("باز کردن فضای کاری", "Open workspace")}>
+      <Link href="/projects" className="workspace-identity" onClick={onClose} aria-label={collapsed ? t("باز کردن فضای کاری", "Open workspace") : undefined}>
         <span className="workspace-initial" aria-hidden="true">
           <FolderOpen size={16} />
         </span>

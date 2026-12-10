@@ -1,3 +1,4 @@
+import { assertEffectsIdle } from "../security/effects.js";
 import { assertControlLease } from "../recovery/leases.js";
 import { randomUUID, createHash } from "node:crypto";
 import {
@@ -207,7 +208,7 @@ export class ChangeService {
       .prepare("SELECT owner FROM tasks WHERE id=?")
       .get(p.taskId);
     if (row?.owner !== actor) throw new AgentError("forbidden");
-    assertControlLease(this.store,p.taskId,actor,controlRevision);
+    assertControlLease(this.store, p.taskId, actor, controlRevision);
     if (
       task.controlRevision !== controlRevision ||
       p.policy !== CHANGE_POLICY ||
@@ -289,6 +290,7 @@ export class ChangeService {
         reauthorize();
         this.authorize(p, actor, decision.expectedControlRevision);
         this.editors.assertClean(p.path);
+        assertEffectsIdle(this.store);
         this.store.transaction(() => {
           this.store.db
             .prepare("INSERT INTO change_journal VALUES (?,?,NULL)")

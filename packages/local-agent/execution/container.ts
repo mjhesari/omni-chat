@@ -266,7 +266,7 @@ export class DockerExecutor implements Executor {
           if (failure) return;
           failure = reason;
           child.kill("SIGKILL");
-          void this.remove(name);
+          void this.remove(name).catch(() => {});
         };
         const abort = () => stop(new AgentError("unavailable"));
         const timer = setTimeout(

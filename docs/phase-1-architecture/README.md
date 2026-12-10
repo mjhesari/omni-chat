@@ -1,6 +1,6 @@
 # OmniDesk Phase 1 — proposed architecture
 
-**Status: M0–M2 implemented after the user's successive next-stage instructions. M3 source is implemented with editor/VSIX acceptance pending; M4 adds a reviewed single-file slice; M5 adds bounded isolated Node/npm execution; M6–M7 remain future implementation.**
+**Current status through M7:** bounded local-preview evidence is recorded in the [M7 report](m7-report.md); full Phase 1 acceptance remains open. The [current Persian implementation guide](../current-implementation.fa.md) consolidates implemented behavior, setup, storage, APIs and limitations. Earlier milestone descriptions below preserve their historical scope; statements about untested packaging/Cursor or future containers are superseded by M5/M7 evidence.
 
 See historical [M0](m0-report.md)/[M1](m1-report.md) evidence, the [observed platform matrix](platform-matrix.md), current [M2 report](m2-report.md) and [Local Agent runbook](../local-agent.md). M2 adds the bounded read-only model loop and explicit shared profile. M4 adds reviewed single-file changes, defaulting to apply-disabled; M5 adds reviewed isolated Node/npm execution, disabled without native Docker/image configuration. See the [M5 report](m5-report.md). See the [M4 report](m4-report.md) for authority, limits and execution evidence. See the [M3 report](m3-report.md) for the new thin IDE source adapter and its unexecuted acceptance gates.
 
@@ -18,6 +18,8 @@ Start with a paired read-only task from the web, connect the IDE to the same per
 
 | Deliverable | Document |
 | --- | --- |
+| M7 current release audit and scope gaps | [M7 report](m7-report.md), [matrix](m7-release-matrix.md), [artifacts](m7-artifacts.md) |
+| M6 bounded read continuation, control leases and limits | [M6 report](m6-report.md) |
 | M5 isolated execution, prerequisites and limits | [M5 report](m5-report.md) |
 | M4 reviewed single-file proposals/effects and limits | [M4 report](m4-report.md) |
 | M3 source adapter and pending editor validation | [M3 report](m3-report.md) |
@@ -39,7 +41,7 @@ Start with a paired read-only task from the web, connect the IDE to the same per
 
 ## Approval boundary
 
-The user approved local M0 preparation and successive M1–M5 work, explicitly approved a small synthetic live-model check and selected `groq/openai/gpt-oss-20b`. M2 implements the paired read-only model workflow. Workspace registration, profile adoption and exceptional direct-model allowance still require local gestures. No real user workspace was registered, gateway visibility changed or real profile adopted automatically during development.
+The user approved local M0 preparation and successive M1–M6 work, explicitly approved a small synthetic live-model check and selected `groq/openai/gpt-oss-20b`. M2 implements the paired read-only model workflow. Workspace registration, profile adoption and exceptional direct-model allowance still require local gestures. No real user workspace was registered, gateway visibility changed or real profile adopted automatically during development.
 
 Container-backed execution remains a future proposal, not an approved or tested M0 capability. No unrestricted host-shell fallback is enabled.
 
@@ -47,4 +49,4 @@ The historical M0 matrix records host/CLI observations. M1/M2 add macOS descript
 
 ## Planning integrity
 
-The original architecture/protocol documents are broader proposals. Current M1–M4 reports and runbook supersede baseline absence statements. Six local npm packages now exist; runtime SQLite is v5. M3 adds development-only VS Code types and esbuild; its builds/IDE tests have not run. [ADR-007](adrs/007-explicit-direct-model.md) records the verified direct-model exception to public discovery. No credentials, environment contents or private gateway URLs are included.
+The original architecture/protocol documents are broader proposals. Current M1–M4 reports and runbook supersede baseline absence statements. Six local npm packages now exist; runtime SQLite is v6. M3 adds development-only VS Code types and esbuild; its builds/IDE tests have not run. [ADR-007](adrs/007-explicit-direct-model.md) records the verified direct-model exception to public discovery. No credentials, environment contents or private gateway URLs are included.

@@ -30,7 +30,15 @@
       }),
     );
     const active =
-      s.task && ["queued", "running", "completed"].includes(s.task.status);
+      s.task &&
+      [
+        "queued",
+        "running",
+        "completed",
+        "cancelled",
+        "interrupted",
+        "failed",
+      ].includes(s.task.status);
     for (const button of document.querySelectorAll("button[data-action]")) {
       const action = button.dataset.action;
       button.disabled =
@@ -41,7 +49,9 @@
           (!s.task?.canControl ||
             !["queued", "running"].includes(s.task.status))) ||
         (action === "takeControl" && s.task?.canControl) ||
-        (["copyTask", "reviewChanges", "reviewCommands"].includes(action) &&
+        (["copyTask", "reviewChanges", "reviewCommands", "resume"].includes(
+          action,
+        ) &&
           !s.task);
     }
   });

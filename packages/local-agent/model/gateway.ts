@@ -370,12 +370,16 @@ export class GatewayService {
       args: import("@omnidesk/agent-engine").ToolArguments,
       signal: AbortSignal,
     ) => Promise<unknown>,
-    recovery?: {context?:string;charge:(kind:"request"|"tool")=>void;checkpoint:(observations:{name:string;result:unknown}[])=>void},
+    recovery?: {
+      context?: string;
+      charge: (kind: "request" | "tool") => void;
+      checkpoint: (observations: { name: string; result: unknown }[]) => void;
+    },
   ) {
     const p = this.assertRevision(start.profileRevision);
     await this.member(p, start.modelId, signal);
     const redact = redactor([p.connection.apiKey, p.connection.managementKey]);
-    const context:unknown[] = [];
+    const context: unknown[] = [];
     for (const ref of start.contextRefs ?? []) {
       signal.throwIfAborted();
       const observed = await this.files.read(ref.path, signal);
@@ -396,7 +400,8 @@ export class GatewayService {
         truncated: excerpt.length > 8000,
       });
     }
-    if(recovery?.context)context.push({untrusted_context:true,recovery:recovery.context});
+    if (recovery?.context)
+      context.push({ untrusted_context: true, recovery: recovery.context });
     await runTask(
       {
         model: start.modelId,

@@ -13,6 +13,7 @@ const ACTIONS = [
   "disconnect",
   "reviewChanges",
   "reviewCommands",
+  "resume",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 // Actions only. Paths, prompts, models, task IDs and credentials come from native UI.

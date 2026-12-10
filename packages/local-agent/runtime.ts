@@ -14,7 +14,7 @@ import type { Store } from "./storage/sqlite.js";
 import type { WorkspaceFiles } from "./workspace/files.js";
 import type { GatewayService } from "./model/gateway.js";
 export class AgentRuntime {
-  readonly recovery:RecoveryService;
+  readonly recovery: RecoveryService;
   private running = new Map<string, AbortController>();
   constructor(
     readonly store: Store,
@@ -23,8 +23,12 @@ export class AgentRuntime {
     private gateway?: GatewayService,
     private changes?: ChangeService,
     private executions?: ExecutionService,
-    private now=Date.now,
-  ) {this.recovery=new RecoveryService(store,files,workspaceId,(s)=>gateway?gateway.redactOutput(s):s);}
+    private now = Date.now,
+  ) {
+    this.recovery = new RecoveryService(store, files, workspaceId, (s) =>
+      gateway ? gateway.redactOutput(s) : s,
+    );
+  }
   authorizeWorkspace(workspaceId: string) {
     if (workspaceId !== this.workspaceId) throw new AgentError("forbidden");
   }
@@ -35,43 +39,159 @@ export class AgentRuntime {
       const row = this.store.db
         .prepare("SELECT owner FROM tasks WHERE id=?")
         .get(taskId);
-      return { ...task, canControl: row?.owner === actor && (task.leaseExpiresAt??0)>this.now() };
+      return {
+        ...task,
+        canControl:
+          row?.owner === actor && (task.leaseExpiresAt ?? 0) > this.now(),
+      };
     }
     return task;
   }
-  expireLeases(){
-    const rows=this.store.db.prepare("SELECT id,owner,status,control_revision FROM tasks WHERE lease_expires>0 AND (lease_expires<=? OR lease_expires>?)").all(this.now(),this.now()+CONTROL_LEASE_MS+1000);
-    for(const row of rows){
-      const taskId=String(row.id);this.running.get(taskId)?.abort();this.executions?.abortTask(taskId);
-      this.store.transaction(()=>{
-        this.store.db.prepare("UPDATE tasks SET lease_expires=0,control_revision=control_revision+1,revision=revision+1 WHERE id=?").run(taskId);
-        this.store.append(taskId,{type:"task.control",controlRevision:Number(row.control_revision)+1});
-        if(["queued","running"].includes(String(row.status))){this.store.db.prepare("UPDATE tasks SET status='interrupted' WHERE id=?").run(taskId);this.store.append(taskId,{type:"task.status",status:"interrupted"});}
+  expireLeases() {
+    const rows = this.store.db
+      .prepare(
+        "SELECT id,owner,status,control_revision FROM tasks WHERE lease_expires>0 AND (lease_expires<=? OR lease_expires>?)",
+      )
+      .all(this.now(), this.now() + CONTROL_LEASE_MS + 1000);
+    for (const row of rows) {
+      const taskId = String(row.id);
+      this.running.get(taskId)?.abort();
+      this.executions?.abortTask(taskId);
+      this.store.transaction(() => {
+        this.store.db
+          .prepare(
+            "UPDATE tasks SET lease_expires=0,control_revision=control_revision+1,revision=revision+1 WHERE id=?",
+          )
+          .run(taskId);
+        this.store.append(taskId, {
+          type: "task.control",
+          controlRevision: Number(row.control_revision) + 1,
+        });
+        if (["queued", "running"].includes(String(row.status))) {
+          this.store.db
+            .prepare("UPDATE tasks SET status='interrupted' WHERE id=?")
+            .run(taskId);
+          this.store.append(taskId, {
+            type: "task.status",
+            status: "interrupted",
+          });
+        }
       });
     }
   }
-  async command(actor:string,input:unknown){const command=decodeCommand(input);return command.body.type==="task.resume"?this.resume(actor,command):this.accept(actor,command);}
-  private async resume(actor:string,command:AgentCommand){
-    this.expireLeases();if(command.body.type!=="task.resume")throw new AgentError("invalid_request");
-    const body=command.body,digest=hash(JSON.stringify(command));this.authorizeWorkspace(command.workspaceId);
-    const old=this.store.db.prepare("SELECT * FROM commands WHERE id=?").get(command.commandId);
-    if(old){if(old.actor!==actor||old.digest!==digest)throw new AgentError("conflict");return JSON.parse(String(old.receipt)) as CommandReceipt;}
-    assertControlLease(this.store,body.taskId,actor,body.expectedControlRevision,this.now());
-    const previous=await this.recovery.prepare(body.taskId,body.checkpointRevision,AbortSignal.timeout(10000));
-    if(!this.gateway)throw new AgentError("model_unverified");
-    const value=this.store.transaction(()=>{
-      const duplicate=this.store.db.prepare("SELECT * FROM commands WHERE id=?").get(command.commandId);
-      if(duplicate){if(duplicate.actor!==actor||duplicate.digest!==digest)throw new AgentError("conflict");return {receipt:JSON.parse(String(duplicate.receipt)) as CommandReceipt,launch:false};}
-      assertControlLease(this.store,body.taskId,actor,body.expectedControlRevision,this.now());
-      if(this.store.db.prepare("SELECT id FROM tasks WHERE status IN ('queued','running')").get()||this.store.db.prepare("SELECT id FROM executions WHERE status='running'").get()||this.store.db.prepare("SELECT proposal FROM change_journal WHERE state='applying'").get())throw new AgentError("busy");
-      const details=this.gateway!.validate({type:"task.start",mode:"read",modelId:previous.modelId!,profileRevision:previous.profileRevision!,prompt:previous.prompt!,allowWorkspaceContext:true,...(previous.contextRefs?{contextRefs:previous.contextRefs}:{})});
-      const taskId=this.store.create(this.workspaceId,actor,details);
-      this.store.db.prepare("UPDATE tasks SET lease_expires=? WHERE id=?").run(this.now()+CONTROL_LEASE_MS,taskId);
-      this.recovery.consume(body.taskId,taskId,body.checkpointRevision);
-      const receipt:CommandReceipt={accepted:true,commandId:command.commandId,taskId,taskRevision:this.task(taskId).revision};
-      this.store.db.prepare("INSERT INTO commands VALUES (?,?,?,?)").run(command.commandId,actor,digest,JSON.stringify(receipt));return {receipt,launch:true};
+  async command(
+    actor: string,
+    input: unknown,
+    reauthorize: () => void = () => {},
+  ) {
+    const command = decodeCommand(input);
+    return command.body.type === "task.resume"
+      ? this.resume(actor, command, reauthorize)
+      : this.accept(actor, command);
+  }
+  private async resume(
+    actor: string,
+    command: AgentCommand,
+    reauthorize: () => void,
+  ) {
+    reauthorize();
+    this.expireLeases();
+    if (command.body.type !== "task.resume")
+      throw new AgentError("invalid_request");
+    const body = command.body,
+      digest = hash(JSON.stringify(command));
+    this.authorizeWorkspace(command.workspaceId);
+    const old = this.store.db
+      .prepare("SELECT * FROM commands WHERE id=?")
+      .get(command.commandId);
+    if (old) {
+      if (old.actor !== actor || old.digest !== digest)
+        throw new AgentError("conflict");
+      return JSON.parse(String(old.receipt)) as CommandReceipt;
+    }
+    assertControlLease(
+      this.store,
+      body.taskId,
+      actor,
+      body.expectedControlRevision,
+      this.now(),
+    );
+    let previous: ReturnType<Store["snapshot"]>;
+    try {
+      previous = await this.recovery.prepare(
+        body.taskId,
+        body.checkpointRevision,
+        AbortSignal.timeout(10000),
+      );
+    } catch (error) {
+      reauthorize();
+      const duplicate = this.store.db
+        .prepare("SELECT * FROM commands WHERE id=?")
+        .get(command.commandId);
+      if (duplicate && duplicate.actor === actor && duplicate.digest === digest)
+        return JSON.parse(String(duplicate.receipt)) as CommandReceipt;
+      throw error;
+    }
+    if (!this.gateway) throw new AgentError("model_unverified");
+    const value = this.store.transaction(() => {
+      const duplicate = this.store.db
+        .prepare("SELECT * FROM commands WHERE id=?")
+        .get(command.commandId);
+      if (duplicate) {
+        if (duplicate.actor !== actor || duplicate.digest !== digest)
+          throw new AgentError("conflict");
+        return {
+          receipt: JSON.parse(String(duplicate.receipt)) as CommandReceipt,
+          launch: false,
+        };
+      }
+      reauthorize();
+      assertControlLease(
+        this.store,
+        body.taskId,
+        actor,
+        body.expectedControlRevision,
+        this.now(),
+      );
+      if (
+        this.store.db
+          .prepare("SELECT id FROM tasks WHERE status IN ('queued','running')")
+          .get() ||
+        this.store.db
+          .prepare("SELECT id FROM executions WHERE status='running'")
+          .get() ||
+        this.store.db
+          .prepare("SELECT proposal FROM change_journal WHERE state='applying'")
+          .get()
+      )
+        throw new AgentError("busy");
+      const details = this.gateway!.validate({
+        type: "task.start",
+        mode: "read",
+        modelId: previous.modelId!,
+        profileRevision: previous.profileRevision!,
+        prompt: previous.prompt!,
+        allowWorkspaceContext: true,
+        ...(previous.contextRefs ? { contextRefs: previous.contextRefs } : {}),
+      });
+      const taskId = this.store.create(this.workspaceId, actor, details);
+      this.store.db
+        .prepare("UPDATE tasks SET lease_expires=? WHERE id=?")
+        .run(this.now() + CONTROL_LEASE_MS, taskId);
+      this.recovery.consume(body.taskId, taskId, body.checkpointRevision);
+      const receipt: CommandReceipt = {
+        accepted: true,
+        commandId: command.commandId,
+        taskId,
+        taskRevision: this.task(taskId).revision,
+      };
+      this.store.db
+        .prepare("INSERT INTO commands VALUES (?,?,?,?)")
+        .run(command.commandId, actor, digest, JSON.stringify(receipt));
+      return { receipt, launch: true };
     });
-    if(value.launch)this.launch(value.receipt.taskId);return value.receipt;
+    if (value.launch) this.launch(value.receipt.taskId);
+    return value.receipt;
   }
   accept(actor: string, input: unknown): CommandReceipt {
     this.expireLeases();
@@ -118,13 +238,24 @@ export class AgentRuntime {
           details = this.gateway.validate(command.body);
         }
         taskId = this.store.create(this.workspaceId, actor, details);
-        this.store.db.prepare("UPDATE tasks SET lease_expires=? WHERE id=?").run(this.now()+CONTROL_LEASE_MS,taskId);
+        this.store.db
+          .prepare("UPDATE tasks SET lease_expires=? WHERE id=?")
+          .run(this.now() + CONTROL_LEASE_MS, taskId);
         this.recovery.initialize(taskId);
         launch = taskId;
       } else if (command.body.type === "task.acquire-control") {
         taskId = command.body.taskId;
         const task = this.task(taskId);
-        if (!["queued", "running", "completed", "cancelled", "interrupted", "failed"].includes(task.status))
+        if (
+          ![
+            "queued",
+            "running",
+            "completed",
+            "cancelled",
+            "interrupted",
+            "failed",
+          ].includes(task.status)
+        )
           throw new AgentError("conflict");
         const controlRevision = task.controlRevision ?? 0;
         if (controlRevision !== command.body.expectedControlRevision)
@@ -133,22 +264,31 @@ export class AgentRuntime {
           .prepare(
             "UPDATE tasks SET owner=?,lease_expires=?, control_revision=control_revision+1, revision=revision+1 WHERE id=?",
           )
-          .run(actor,this.now()+CONTROL_LEASE_MS,taskId);
+          .run(actor, this.now() + CONTROL_LEASE_MS, taskId);
         this.store.append(taskId, {
           type: "task.control",
           controlRevision: controlRevision + 1,
         });
-      } else if(command.body.type === "task.renew-control") {
-        taskId=command.body.taskId;assertControlLease(this.store,taskId,actor,command.body.expectedControlRevision,this.now());
-        this.store.db.prepare("UPDATE tasks SET lease_expires=? WHERE id=?").run(this.now()+CONTROL_LEASE_MS,taskId);
-      } else if(command.body.type === "task.cancel") {
+      } else if (command.body.type === "task.renew-control") {
+        taskId = command.body.taskId;
+        assertControlLease(
+          this.store,
+          taskId,
+          actor,
+          command.body.expectedControlRevision,
+          this.now(),
+        );
+        this.store.db
+          .prepare("UPDATE tasks SET lease_expires=? WHERE id=?")
+          .run(this.now() + CONTROL_LEASE_MS, taskId);
+      } else if (command.body.type === "task.cancel") {
         taskId = command.body.taskId;
         const task = this.task(taskId);
         const owner = this.store.db
           .prepare("SELECT owner FROM tasks WHERE id=?")
           .get(taskId);
         if (owner?.owner !== actor) throw new AgentError("forbidden");
-        assertControlLease(this.store,taskId,actor,undefined,this.now());
+        assertControlLease(this.store, taskId, actor, undefined, this.now());
         if (["queued", "running"].includes(task.status)) {
           this.running.get(taskId)?.abort();
           this.store.db
@@ -161,8 +301,7 @@ export class AgentRuntime {
             status: "cancelled",
           });
         }
-      }
-      else throw new AgentError("invalid_request");
+      } else throw new AgentError("invalid_request");
       const value: CommandReceipt = {
         accepted: true,
         commandId: command.commandId,
@@ -174,12 +313,19 @@ export class AgentRuntime {
         .run(command.commandId, actor, digest, JSON.stringify(value));
       return value;
     });
-    if(launch)this.launch(launch);
+    if (launch) this.launch(launch);
     return receipt;
   }
-  private launch(taskId:string){
-    const controller=new AbortController();this.running.set(taskId,controller);
-    setTimeout(()=>void(this.task(taskId).mode==="read"?this.read(taskId,controller):this.inspect(taskId,controller)),10);
+  private launch(taskId: string) {
+    const controller = new AbortController();
+    this.running.set(taskId, controller);
+    setTimeout(
+      () =>
+        void (this.task(taskId).mode === "read"
+          ? this.read(taskId, controller)
+          : this.inspect(taskId, controller)),
+      10,
+    );
   }
   private async read(taskId: string, controller: AbortController) {
     const timeout = setTimeout(() => {
@@ -221,7 +367,7 @@ export class AgentRuntime {
         (event) => {
           if (controller.signal.aborted) return;
           if (event.type === "assistant.delta") {
-            this.recovery.charge(taskId,"output",event.text.length);
+            this.recovery.charge(taskId, "output", event.text.length);
             buffer += event.text;
             if (buffer.length > policy!.hold + 512) flush();
           } else this.store.append(taskId, event);
@@ -245,7 +391,12 @@ export class AgentRuntime {
           ? (args, signal) =>
               this.executions!.propose(taskId, args.profile!, signal)
           : undefined,
-        {context:this.recovery.context(taskId),charge:(kind)=>this.recovery.charge(taskId,kind),checkpoint:(observations)=>this.recovery.checkpoint(taskId,observations)},
+        {
+          context: this.recovery.context(taskId),
+          charge: (kind) => this.recovery.charge(taskId, kind),
+          checkpoint: (observations) =>
+            this.recovery.checkpoint(taskId, observations),
+        },
       );
       controller.signal.throwIfAborted();
       flush(true);
