@@ -373,6 +373,8 @@
 }
 .user-message .user-content {
   display: block;
+  width: fit-content;
+  margin-left: auto;
 }
 .assistant-message .message-body {
   border-inline-start: 1px solid var(--border);
