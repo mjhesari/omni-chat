@@ -93,7 +93,9 @@ Workspace-access phase: lint/typecheck passed. Native directory and .gitignore r
 
 Observed task 55febd26-3caf-4448-90f0-7fbcd5106457 is a persisted failed inspection with count=500. Its events progress through 500 and then fail without task.error. The generic walk throws on its 501st entry and the inspection catch discards the error.
 
-- [ ] Use a dedicated bounded inspection scanner (10,000 entries, 1,000 directories, depth 12, 20-second soft budget), keep existing file/search policy, and return honest partial results for budgets or skipped nested directories.
-- [ ] Persist/replay a structured summary, emit real failure codes, and display counts/coverage/skip reasons in the task page.
-- [ ] Add explicit fresh-inspection action; status refresh must keep replay semantics and never silently restart old tasks.
-- [ ] Add focused inspection scenarios, update docs, then run lint/typecheck once and reload the development runtime.
+- [x] Use a dedicated bounded inspection scanner (10,000 entries, 1,000 directories, depth 12, 20-second soft budget), keep existing file/search policy, and return honest partial results for budgets or skipped nested directories. Inspection listings use the native reader's 2,000-entry per-directory budget; over-budget root listings also return explicit partial results.
+- [x] Persist/replay a structured summary, emit real failure codes, and display counts/coverage/skip reasons in the task page.
+- [x] Add explicit fresh-inspection action; status refresh must keep replay semantics and never silently restart old tasks.
+- [x] Add focused inspection scenarios, update docs, then run lint/typecheck once and reload the development runtime.
+
+Inspection phase: lint and typecheck passed on the first run. Added scanner scenarios for projects beyond 500 entries, wide directories, every coverage budget, inaccessible paths, cancellation, persistence and safe failure events, plus UI coverage for replay versus fresh inspection; agent/browser suites were not run under the current verification restrictions. The idle owned development server was restarted on 127.0.0.1:3011 with the newly compiled runtime and reported Ready, serving /projects and session requests. The earlier failed inspection remains unchanged; no real-project inspection was started automatically.

@@ -266,6 +266,6 @@ No public license/deployment/installer approval accompanies this audit. Code/ima
 
 ## Structure inspection results
 
-Structure inspection uses its own bounded scanner instead of the text-search walker's 500-entry limit. It lists up to 10,000 permitted entries, visits up to 1,000 directories, descends to depth 12 and has a 20-second soft budget inside a 30-second runtime deadline. File contents are not read by this scanner. Existing ignore, secret, link and root-identity policies still apply.
+Structure inspection uses its own bounded scanner instead of the text-search walker's 500-entry limit. It lists up to 10,000 permitted entries, visits up to 1,000 directories, descends to depth 12 and has a 20-second soft budget inside a 30-second runtime deadline. Each directory uses the native reader's existing 2,000-entry budget; a directory exceeding that budget is reported as skipped, even at the project root. Ordinary model/UI listings keep their 500-entry budget. File contents are not read by this scanner. Existing ignore, secret, link and root-identity policies still apply.
 
 Reaching a budget or an unreadable nested folder produces a completed **partial** result with file/directory counts, coverage limits and up to 20 uninspected path examples. It never claims all source was inspected. An unreadable root still fails and records its safe error code. Results and coverage metadata persist with the task and replay on reload. Earlier failed tasks without recorded errors remain unchanged; explicitly start a fresh inspection to use the new scanner.

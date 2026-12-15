@@ -57,6 +57,27 @@ test("entry, directory, depth and time bounds return explicit partial results", 
   for (const summary of [entries, dirs, depth, timed]) assert.deepEqual(decodeInspectionSummary(summary), summary);
 });
 
+test("a wide directory uses the inspection budget while ordinary listings stay bounded", async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "omnidesk-inspection-wide-"));
+  const root = path.join(temp, "project"), state = path.join(temp, "state");
+  fs.mkdirSync(root); fs.mkdirSync(state);
+  try {
+    for (let i = 0; i < 600; i++) fs.writeFileSync(path.join(root, i + ".ts"), "fixture");
+    const files = new WorkspaceFiles(registerRoot(root, state));
+    await assert.rejects(files.tree("", signal()), /limit_exceeded/);
+    const summary = await inspectWorkspace(files, signal());
+    assert.equal(summary.files, 600);
+    assert.equal(summary.truncated, false);
+    for (let i = 600; i < 2001; i++) fs.writeFileSync(path.join(root, i + ".ts"), "fixture");
+    const partial = await inspectWorkspace(files, signal());
+    assert.equal(partial.entryCount, 0);
+    assert.equal(partial.truncated, true);
+    assert.deepEqual(partial.limits, ["entries"]);
+    assert.deepEqual(partial.skipped, [{ path: ".", code: "limit_exceeded" }]);
+    assert.deepEqual(decodeInspectionSummary(partial), partial);
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+});
+
 test("an inaccessible child does not discard accessible siblings; root failures and cancellation still stop", async () => {
   const files = { tree: async (relative) => {
     if (!relative) return [directory("blocked"), directory("src")];

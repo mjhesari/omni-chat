@@ -54,10 +54,11 @@ export async function inspectWorkspace(
     const relative = queue.shift()!;
     result.visitedDirectories++;
     let entries;
-    try { entries = await files.tree(relative, signal); }
+    try { entries = await files.tree(relative, signal, 2000); }
     catch (error) {
       signal.throwIfAborted();
-      if (!relative) throw error;
+      if (error instanceof AgentError && error.code === "limit_exceeded") limit("entries");
+      else if (!relative) throw error;
       skip(relative, error instanceof AgentError ? error.code : "unavailable");
       continue;
     }

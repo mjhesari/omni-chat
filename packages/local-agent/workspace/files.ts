@@ -187,7 +187,11 @@ export class WorkspaceFiles {
       throw error;
     }
   }
-  async tree(relative = "", signal?: AbortSignal): Promise<TreeEntry[]> {
+  async tree(relative = "", signal?: AbortSignal, maxEntries = 500): Promise<TreeEntry[]> {
+    // Inspection can use the native reader's full directory budget. Model/UI
+    // listings retain their smaller default; this never changes reader policy.
+    if (!Number.isSafeInteger(maxEntries) || maxEntries < 1 || maxEntries > 2000)
+      throw new AgentError("invalid_request");
     relative = normalizeReadPath(relative, true);
     if (relative && !permitted(relative)) throw new AgentError("forbidden");
     const ignored = await this.ignored(signal);
@@ -215,7 +219,7 @@ export class WorkspaceFiles {
             ? -1
             : 1,
       );
-    if (entries.length > 500) throw new AgentError("limit_exceeded");
+    if (entries.length > maxEntries) throw new AgentError("limit_exceeded");
     return entries;
   }
   async authorizeChange(relative: string, signal?: AbortSignal) {
