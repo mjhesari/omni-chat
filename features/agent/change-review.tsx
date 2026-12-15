@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import {
+  PROTOCOL,
   changeDiff,
   type ChangeProposal,
   type TaskSnapshot,
@@ -11,9 +12,13 @@ import { useAgentError } from "./use-agent-error";
 export function ChangeReview({
   taskId,
   refreshKey,
+  managed = false,
+  onChange,
 }: {
   taskId: string;
   refreshKey: number;
+  managed?: boolean;
+  onChange?: () => void;
 }) {
   const { t } = useI18n(),
     message = useAgentError();
@@ -82,9 +87,11 @@ export function ChangeReview({
         AbortSignal.timeout(120000),
       );
       setAttempt((n) => n + 1);
+      onChange?.();
     } catch (e) {
       setError(message(e));
       setAttempt((n) => n + 1);
+      onChange?.();
     } finally {
       setBusy("");
     }
@@ -104,10 +111,19 @@ export function ChangeReview({
           {t("تازه‌سازی", "Refresh")}
         </button>
       </div>
+      {task?.canControl === false && <button className="secondary-button" disabled={!!busy} onClick={async () => {
+        setBusy("control");
+        try {
+          await agentAdapter.command({ protocol: PROTOCOL, commandId: crypto.randomUUID(), workspaceId: task.workspaceId,
+            body: { type: "task.acquire-control", taskId, expectedControlRevision: task.controlRevision ?? 0 },
+          }, AbortSignal.timeout(15000));
+          setAttempt((n) => n + 1);
+        } catch (e) { setError(message(e)); } finally { setBusy(""); }
+      }}>{t("گرفتن کنترل برای بازبینی", "Take control to review")}</button>}
       <p className="field-hint">
         {t(
-          "هر پیشنهاد یک فایل است. نسخهٔ قبل و بعد را بررسی کن؛ تأیید نهایی در ترمینال Local Agent هم لازم است.",
-          "Each proposal changes one file. Review both exact versions; final approval in the Local Agent terminal is also required.",
+          managed ? "نسخهٔ قبل و بعد را بررسی کن. با تأیید، همین تغییر روی فایل پروژه اعمال می‌شود." : "هر پیشنهاد یک فایل است. نسخهٔ قبل و بعد را بررسی کن؛ تأیید نهایی در ترمینال Local Agent هم لازم است.",
+          managed ? "Review both versions. Approval applies this exact change to the project file." : "Each proposal changes one file. Review both exact versions; final approval in the Local Agent terminal is also required.",
         )}
       </p>
       {!enabled && (
@@ -206,8 +222,8 @@ export function ChangeReview({
                 >
                   {busy === p.id
                     ? t(
-                        "منتظر تأیید ترمینال…",
-                        "Waiting for terminal approval…",
+                        managed ? "در حال اعمال…" : "منتظر تأیید ترمینال…",
+                        managed ? "Applying…" : "Waiting for terminal approval…",
                       )
                     : p.operation === "delete"
                       ? t("تأیید حذف فایل", "Approve file deletion")

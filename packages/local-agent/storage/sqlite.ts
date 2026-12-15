@@ -6,6 +6,7 @@ import {
   CONTROL_LEASE_MS,
   type TaskSnapshot,
   type AgentEvent,
+  type InspectionSummary,
 } from "@omnidesk/agent-protocol";
 export class Store {
   readonly db: DatabaseSync;
@@ -95,6 +96,7 @@ export class Store {
     const recovery = this.db
       .prepare("SELECT attempt,parent FROM task_recovery WHERE task=?")
       .get(id);
+    const details = JSON.parse(String(row.details));
     return {
       ...(recovery
         ? {
@@ -113,7 +115,7 @@ export class Store {
       mode: row.mode as TaskSnapshot["mode"],
       controlRevision: Number(row.control_revision),
       leaseExpiresAt: Number(row.lease_expires),
-      ...(row.mode === "read" ? JSON.parse(String(row.details)) : {}),
+      ...(row.mode === "read" ? details : details.inspection ? { inspection: details.inspection } : {}),
     };
   }
   append(id: string, body: AgentEvent["body"]) {
@@ -138,6 +140,14 @@ export class Store {
       this.append(id, { type: "task.status", status });
     });
   }
+  completeInspection(id: string, inspection: InspectionSummary) {
+    if (this.snapshot(id).mode !== "inspect") throw new AgentError("forbidden");
+    this.transaction(() => {
+      this.db.prepare("UPDATE tasks SET status='completed',count=?,details=?,revision=revision+1 WHERE id=?")
+        .run(inspection.entryCount, JSON.stringify({ inspection }), id);
+      this.append(id, { type: "task.completed", entryCount: inspection.entryCount, inspection });
+    });
+  }
   create(
     workspace: string,
     owner: string,
@@ -145,6 +155,7 @@ export class Store {
       modelId: string;
       profileRevision: string;
       prompt: string;
+      previousTaskId?: string;
       contextRefs?: TaskSnapshot["contextRefs"];
       allowChangeProposals?: boolean;
       allowCommandProposals?: boolean;
@@ -175,6 +186,7 @@ export class Store {
         modelId: task.modelId,
         profileRevision: task.profileRevision,
         prompt: task.prompt,
+        ...(task.previousTaskId ? { previousTaskId: task.previousTaskId } : {}),
         ...(task.allowCommandProposals ? { allowCommandProposals: true } : {}),
         ...(task.allowChangeProposals ? { allowChangeProposals: true } : {}),
         ...(task.contextRefs ? { contextRefs: task.contextRefs } : {}),

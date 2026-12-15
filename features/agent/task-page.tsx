@@ -24,6 +24,7 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
     [attempt, setAttempt] = useState(0),
     [busy, setBusy] = useState(false);
   const [changesRevision, setChangesRevision] = useState(0);
+  const [managed, setManaged] = useState(false);
   const router = useRouter();
   const coveredSeq = useRef(0);
   const lastSeq = useRef(0);
@@ -31,7 +32,8 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
     const controller = new AbortController();
     void (async () => {
       try {
-        await agentAdapter.session(controller.signal);
+        const session = await agentAdapter.session(controller.signal);
+        if (!controller.signal.aborted) setManaged(session.managed);
         const snapshot = await agentAdapter.task(taskId, controller.signal);
         coveredSeq.current = snapshot.latestSeq;
         setTask(snapshot);
@@ -80,9 +82,12 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
                       ...previous,
                       status: "completed",
                       entryCount: body.entryCount,
+                      ...(body.inspection ? { inspection: body.inspection } : {}),
                     }
                   : previous,
               );
+            if (body.type === "inspection.progress")
+              setTask((previous) => previous ? { ...previous, entryCount: body.entryCount } : previous);
           }
           if (body.type === "assistant.delta") continue;
           setEvents((rows) =>
@@ -134,6 +139,9 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
   const answer = task?.answer ?? "";
   const status = task?.status;
   const running = status === "running" || status === "queued";
+  const inspection = task?.inspection;
+  const limited = inspection?.truncated === true;
+  const failure = events.slice().reverse().find((event) => event.body.type === "task.error");
   const labels = {
     queued: t("در صف", "Queued"),
     running: read
@@ -141,7 +149,7 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
       : t("در حال بررسی", "Inspecting"),
     completed: read
       ? t("پاسخ آماده است", "Answer ready")
-      : t("بررسی کامل شد", "Inspection complete"),
+      : limited ? t("بررسی محدود انجام شد", "Partial inspection complete") : t("بررسی کامل شد", "Inspection complete"),
     cancelled: t("متوقف شد", "Cancelled"),
     interrupted: t("بررسی قطع شده است", "Interrupted"),
     failed: read
@@ -177,7 +185,7 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
       );
     if (b.type === "task.completed")
       return (
-        t("پایان بررسی؛ تعداد موارد: ", "Inspection finished; entries: ") +
+        (b.inspection?.truncated ? t("پایان بررسی محدود؛ تعداد موارد: ", "Partial inspection finished; entries: ") : t("پایان بررسی؛ تعداد موارد: ", "Inspection finished; entries: ")) +
         number(b.entryCount)
       );
     if (b.type === "inspection.progress")
@@ -232,7 +240,17 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
           </div>
           <p>{t("شناسهٔ بررسی", "Inspection ID")}</p>
           <code className="agent-task-id">{taskId}</code>
+          {task?.mode === "inspect" && <p className="field-hint">{t("موارد فهرست‌شده: ", "Entries listed: ") + number(task.entryCount)}</p>}
+          {failure?.body.type === "task.error" && <p className="storage-notice" role="alert">{message({ code: failure.body.code })}</p>}
+          {task?.mode === "inspect" && status === "failed" && !failure && <p className="field-hint">{t("این اجرای قبلی ناموفق ثبت شده و جزئیات خطا در سابقه‌اش موجود نیست. دریافت دوبارهٔ وضعیت فقط همین سابقه را نشان می‌دهد؛ برای اجرای نسخهٔ اصلاح‌شده، بررسی تازه‌ای شروع کن.", "This earlier run failed without recording error details. Refreshing only replays its history; start a fresh inspection to use the updated scanner.")}</p>}
           <div className="agent-task-actions">
+            {task?.mode === "inspect" && !running && <button className="primary-button" disabled={busy} onClick={async () => {
+              setBusy(true); setError("");
+              try {
+                const receipt = await agentAdapter.command({ protocol: PROTOCOL, commandId: crypto.randomUUID(), workspaceId: task.workspaceId, body: { type: "task.start", mode: "inspect" } }, AbortSignal.timeout(15000));
+                router.push("/agent/" + receipt.taskId);
+              } catch (e) { setError(message(e)); } finally { setBusy(false); }
+            }}>{t("بررسی تازهٔ ساختار", "Start fresh inspection")}</button>}
             <button
               className="secondary-button"
               onClick={() => {
@@ -294,6 +312,16 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
             )}
           </div>
         </section>
+        {inspection && <section className="agent-inspection-summary" aria-label={t("نتیجهٔ بررسی ساختار", "Inspection results")}>
+          <h2>{t("نتیجهٔ بررسی ساختار", "Inspection results")}</h2>
+          <dl>
+            <div><dt>{t("فایل‌های شناسایی‌شده", "Files found")}</dt><dd>{number(inspection.files)}</dd></div>
+            <div><dt>{t("پوشه‌های شناسایی‌شده", "Directories found")}</dt><dd>{number(inspection.directories)}</dd></div>
+            <div><dt>{t("پوشه‌های ناقص یا ردشده", "Incomplete or skipped directories")}</dt><dd>{number(inspection.skippedDirectories)}</dd></div>
+          </dl>
+          {limited ? <p className="storage-notice" role="status">{t("بخشی از ساختار بررسی شد؛ نتیجه شامل همهٔ فایل‌ها نیست.", "Only part of the structure was inspected; this result does not cover every file.")}{inspection.limits.length > 0 && " " + t("محدودیت: ", "Limit: ") + inspection.limits.map((limit) => ({ entries: t("تعداد موارد", "Entry count"), directories: t("تعداد پوشه‌ها", "Directory count"), depth: t("عمق پوشه‌ها", "Directory depth"), time: t("زمان بررسی", "Time budget") })[limit]).join(t("، ", ", "))}</p> : <p>{t("ساختار قابل‌دسترسی در محدودهٔ همین پروژه فهرست شد.", "The accessible structure within this project was listed.")}</p>}
+          {!!inspection.skipped.length && <details><summary>{t("مسیرهای بررسی‌نشده", "Uninspected locations")}</summary><ul>{inspection.skipped.map((skip, index) => <li key={skip.path + index}><code dir="ltr">{skip.path}</code><span>{message({ code: skip.code })}</span></li>)}</ul>{inspection.skippedDirectories > inspection.skipped.length && <p className="field-hint">{t("فقط بخشی از مسیرهای بررسی‌نشده نمایش داده می‌شود.", "Only a sample of uninspected locations is shown.")}</p>}</details>}
+        </section>}
         <section
           className="agent-timeline"
           aria-label={t("رویدادهای بررسی", "Inspection activity")}
@@ -304,14 +332,14 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
               .filter((event) => event.body.type !== "assistant.delta")
               .map((event) => (
                 <li key={event.seq}>
-                  <span className="agent-dot is-online" />
+                  <span className={"agent-dot " + (event.body.type === "task.error" || event.body.type === "task.status" && event.body.status === "failed" ? "is-error" : event.body.type === "task.completed" && event.body.inspection?.truncated ? "is-limited" : "is-online")} />
                   <span>{eventLabel(event)}</span>
                   <small>{number(event.seq)}</small>
                 </li>
               ))}
           </ol>
         </section>
-        {task && (
+        {task && read && (
           <RecoveryPanel
             task={task}
             refreshKey={changesRevision + attempt}
@@ -329,6 +357,7 @@ export function AgentTaskPage({ taskId }: { taskId: string }) {
           <ChangeReview
             taskId={taskId}
             refreshKey={changesRevision + attempt}
+            managed={managed}
           />
         )}
         {read && (

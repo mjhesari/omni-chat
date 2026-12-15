@@ -45,6 +45,7 @@ export default defineConfig({
       env: {
         OMNIDESK_AGENT_HOME: agentHome,
         OMNIDESK_APP_ORIGIN: "http://127.0.0.1:3015",
+        OMNIDESK_PROJECTS_HOME: path.join(agentHome, "projects"),
         OMNIDESK_IGNORE_SAVED_CONNECTION: "0",
         OMNIDESK_CONFIG_FILE: path.join(agentHome, "web", "connection.json"),
         OMNIDESK_CHAT_MODE: "mock",

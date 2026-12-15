@@ -73,7 +73,7 @@ const control = http.createServer(async (req, res) => {
     runtime = await createLocalRuntime(runtimeOptions);
     fs.rmSync(path.join(workspace, "app/new.ts"), { force: true });
     resetProfile();
-    res.end(JSON.stringify({ code: runtime.issuePairing() }));
+    res.end(JSON.stringify({ code: runtime.issuePairing(), workspace }));
     return;
   }
   if (req.url === "/__test/new-code") {

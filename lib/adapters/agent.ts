@@ -18,6 +18,7 @@ import {
   ERROR_STATUS,
 } from "@omnidesk/agent-protocol";
 import { sseData } from "@/lib/integration/chat-protocol";
+import type { ProjectFolderListing } from "@/lib/contracts/project-folders";
 let csrf = "";
 async function request(path: string, signal: AbortSignal, body?: unknown) {
   try {
@@ -55,6 +56,25 @@ async function request(path: string, signal: AbortSignal, body?: unknown) {
   }
 }
 export const agentAdapter = {
+  async projectFolders(
+    options: { path?: string; query?: string; showHidden?: boolean },
+    signal: AbortSignal,
+  ): Promise<ProjectFolderListing> {
+    const value = record(await (await request("projects/directories", signal, options)).json());
+    if (!Array.isArray(value.folders) || value.folders.length > 500 || typeof value.truncated !== "boolean")
+      throw new AgentError("unavailable");
+    return {
+      path: string(value.path, 4096),
+      parentPath: value.parentPath === null ? null : string(value.parentPath, 4096),
+      rootPath: string(value.rootPath, 4096),
+      homePath: string(value.homePath, 4096),
+      truncated: value.truncated,
+      folders: value.folders.map((item) => {
+        const folder = record(item);
+        return { name: string(folder.name, 255), path: string(folder.path, 4096) };
+      }),
+    };
+  },
   async recovery(taskId: string, signal: AbortSignal) {
     return decodeRecovery(
       await (
@@ -183,7 +203,12 @@ export const agentAdapter = {
     if (typeof v.connected !== "boolean" || typeof v.available !== "boolean")
       throw new AgentError("unavailable");
     csrf = string(v.csrf, 128);
-    return { connected: v.connected, available: v.available };
+    return { connected: v.connected, available: v.available, managed: v.managed === true };
+  },
+  async openProject(path: string, signal: AbortSignal) {
+    await request("projects/open", signal, { path });
+    // Opening rotates both the HttpOnly session cookie and its CSRF secret.
+    return this.session(signal);
   },
   async pair(code: string, signal: AbortSignal) {
     await request("pairing/redeem", signal, { code });
@@ -197,7 +222,11 @@ export const agentAdapter = {
     return v.workspaces.map((item) => {
       const row = record(item);
       if (row.readOnly !== true) throw new AgentError("unavailable");
-      return { id: id(row.id), name: string(row.name, 200), readOnly: true };
+      return { id: id(row.id), name: string(row.name, 255), readOnly: true,
+        ...(row.rootPath !== undefined ? { rootPath: string(row.rootPath, 4096) } : {}),
+        ...(row.repository !== undefined ? { repository: string(row.repository, 255) } : {}),
+        ...(row.branch !== undefined ? { branch: string(row.branch, 255) } : {}),
+      };
     });
   },
   async tree(

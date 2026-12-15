@@ -20,7 +20,7 @@ export const READ_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "workspace_list",
-      description: "List a bounded directory within the workspace.",
+      description: "List a bounded directory within the selected project. Omit path or use '.', './', '/', or an empty string for the project root. Paths are relative to this project, not the operating system.",
       parameters: schema({ path }),
     },
   },

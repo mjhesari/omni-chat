@@ -61,7 +61,7 @@ test("local profile confirmation, private canonical data, probe membership and r
     });
     const view = await service.targets(new AbortController().signal);
     assert.equal(view.targets[0].status, "unknown");
-    assert.equal(view.targets[1].status, "combo_blocked");
+    assert.equal(view.targets[1].status, "unknown");
     assert.ok(!JSON.stringify(view).includes("fixture-inference"));
     const start = {
       type: "task.start",
@@ -75,7 +75,7 @@ test("local profile confirmation, private canonical data, probe membership and r
     await assert.rejects(
       service.probe(
         {
-          modelId: "fixture/combo",
+          modelId: "fixture/unlisted-combo",
           revision: adoption.revision,
           consent: true,
         },
@@ -130,6 +130,21 @@ test("local profile confirmation, private canonical data, probe membership and r
     );
     assert.ok(!JSON.stringify(gateway.requests).includes("fixture-management"));
     assert.ok(JSON.stringify(gateway.requests).includes("untrusted_context"));
+    const comboStart = { ...start, modelId: "fixture/combo" };
+    assert.throws(() => service.validate(comboStart), /model_unverified/);
+    const beforeCombo = gateway.requests.length;
+    await service.probe({ modelId: "fixture/combo", revision: adoption.revision, consent: true }, new AbortController().signal);
+    assert.equal(gateway.requests.length - beforeCombo, 2);
+    assert.equal(service.validate(comboStart).modelId, "fixture/combo");
+    assert.equal((await service.targets(new AbortController().signal)).targets.find((target) => target.id === "fixture/combo").status, "verified");
+    const comboEvents = [];
+    await service.run(comboStart, (event) => comboEvents.push(event), new AbortController().signal);
+    assert.ok(comboEvents.some((event) => event.type === "tool.completed" && event.ok));
+    assert.ok(comboEvents.some((event) => event.type === "assistant.delta"));
+    assert.ok(gateway.requests.slice(beforeCombo).every((request) => request.model === "fixture/combo"));
+    const badComboEvents = [];
+    await assert.rejects(service.run({ ...comboStart, prompt: "unknown-tool" }, (event) => badComboEvents.push(event), new AbortController().signal), /invalid_model_response/);
+    assert.ok(!badComboEvents.some((event) => event.type === "tool.started"));
     const beforeHidden = gateway.requests.length;
     allow = false;
     await assert.rejects(
@@ -208,6 +223,8 @@ test("local profile confirmation, private canonical data, probe membership and r
       connection: { ...saved, revision: randomUUID() },
     });
     assert.throws(() => service.validate(start), /conflict/);
+    assert.throws(() => service.validate(comboStart), /conflict/);
+    assert.equal((await service.targets(new AbortController().signal)).targets.find((target) => target.id === "fixture/combo").status, "unknown");
     assert.equal(
       (await service.targets(new AbortController().signal)).targets[0].status,
       "unknown",

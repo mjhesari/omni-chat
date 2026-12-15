@@ -35,6 +35,14 @@ export function validatePath(relative: string, rootAllowed = false) {
   )
     throw new AgentError("forbidden");
 }
+export function normalizeReadPath(relative: string, rootAllowed = false) {
+  if (rootAllowed && ["", ".", "./", "/"].includes(relative)) return "";
+  let normalized = relative;
+  while (normalized.startsWith("./")) normalized = normalized.slice(2);
+  if (rootAllowed && normalized.endsWith("/")) normalized = normalized.slice(0, -1);
+  validatePath(normalized, rootAllowed);
+  return normalized;
+}
 const denied = new Set([
   ".git",
   ".svn",
@@ -180,7 +188,7 @@ export class WorkspaceFiles {
     }
   }
   async tree(relative = "", signal?: AbortSignal): Promise<TreeEntry[]> {
-    validatePath(relative, true);
+    relative = normalizeReadPath(relative, true);
     if (relative && !permitted(relative)) throw new AgentError("forbidden");
     const ignored = await this.ignored(signal);
     const raw = JSON.parse(
@@ -240,7 +248,7 @@ export class WorkspaceFiles {
     return content;
   }
   async read(relative: string, signal?: AbortSignal) {
-    validatePath(relative);
+    relative = normalizeReadPath(relative);
     if (
       !permitted(relative) ||
       (await this.ignored(signal)).some((rule) => rule(relative))

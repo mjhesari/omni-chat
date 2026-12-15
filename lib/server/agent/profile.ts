@@ -1,6 +1,7 @@
 import "server-only";
 import { AgentError, record, string } from "@omnidesk/agent-protocol";
-import { decodePointer } from "@omnidesk/omniroute-client/node/profile";
+import { decodePointer, readProfile } from "@omnidesk/omniroute-client/node/profile";
+import path from "node:path";
 import {
   readConnection,
   sharedConnectionPointer,
@@ -17,6 +18,21 @@ export async function adoptGateway(session: AgentSession, revision: string) {
   if (saved.chatMode !== "gateway" || !saved.apiKey)
     throw new AgentError("invalid_request");
   if (saved.revision !== revision) throw new AgentError("conflict");
+  if (session.runtimeHome) {
+    let current;
+    try { current = readProfile(path.join(session.runtimeHome, "gateway-profile.json")); }
+    catch (error) { if (!(error && typeof error === "object" && "code" in error && error.code === "ENOENT")) throw error; }
+    if (current?.active) {
+      return nativeJson(await sessionRequest(session, "/v1/gateway/profile", {
+        revision: current.connection.revision, connection: saved,
+      }));
+    }
+    const adopted = record(await nativeJson(await sessionRequest(session, "/v1/gateway/adopt", { connection: saved })));
+    const pointer = decodePointer(adopted.pointer);
+    return nativeJson(await sessionRequest(session, "/v1/gateway/commit", {
+      profileId: pointer.profileId, revision: string(adopted.revision, 64),
+    }));
+  }
   let pointer = sharedConnectionPointer();
   if (!pointer) {
     const result = record(
@@ -52,6 +68,9 @@ export async function saveAdoptedConnection(request: Request, input: unknown) {
     const session = requireAgentSession(request),
       old = readConnection(),
       candidate = connectionCandidate(input);
+    // Managed profiles are snapshots; they do not own an earlier standalone
+    // runtime's canonical connection pointer.
+    if (session.runtimeHome) throw new AgentError("unauthorized");
     await nativeJson(
       await sessionRequest(
         session,

@@ -25,7 +25,7 @@ import {
 import { runTask, type EngineEvent } from "@omnidesk/agent-engine";
 import type { Store } from "../storage/sqlite.js";
 import type { WorkspaceFiles } from "../workspace/files.js";
-import { workspaceTools, redactor } from "./tools.js";
+import { workspaceTools, workspaceOverview, redactor } from "./tools.js";
 export type ProfileConfirmation = {
   kind: "adopt" | "update" | "probe-model";
   modelId?: string;
@@ -201,10 +201,7 @@ export class GatewayService {
         ...t,
         testedAt: this.evidence(t.id, p.connection.revision)?.testedAt,
         source: this.evidence(t.id, p.connection.revision)?.source ?? "public",
-        status:
-          t.kind === "combo"
-            ? "combo_blocked"
-            : (this.evidence(t.id, p.connection.revision)?.status ?? "unknown"),
+        status: this.evidence(t.id, p.connection.revision)?.status ?? "unknown",
       })),
     };
   }
@@ -238,10 +235,7 @@ export class GatewayService {
     const target = (await listModels(this.inference(p), signal)).find(
       (t) => t.id === model,
     );
-    if (target) {
-      if (target.kind !== "model") throw new AgentError("model_unverified");
-      return target;
-    }
+    if (target) return target;
     const evidence = this.evidence(model, p.connection.revision);
     if (evidence?.source === "operator" && evidence.status === "verified")
       return this.directModel(p, model, signal);
@@ -279,7 +273,6 @@ export class GatewayService {
       const target = (await listModels(this.inference(p), signal)).find(
         (t) => t.id === model,
       );
-      if (target?.kind === "combo") throw new AgentError("model_unverified");
       if (!target) {
         if (v.operatorSelected !== true)
           throw new AgentError("model_unverified");
@@ -380,6 +373,23 @@ export class GatewayService {
     await this.member(p, start.modelId, signal);
     const redact = redactor([p.connection.apiKey, p.connection.managementKey]);
     const context: unknown[] = [];
+    context.push(await workspaceOverview(this.files, redact, signal));
+    const conversation: unknown[] = [];
+    let previousId = start.previousTaskId;
+    const conversationWorkspace = previousId ? this.store.snapshot(previousId).workspaceId : undefined;
+    let remaining = 8000;
+    for (let turn = 0; previousId && turn < 6 && remaining > 0; turn++) {
+      const previous = this.store.snapshot(previousId);
+      if (previous.workspaceId !== conversationWorkspace || previous.mode !== "read") throw new AgentError("forbidden");
+      const fullPrompt = redact(previous.prompt ?? ""), fullAnswer = redact(previous.answer ?? "");
+      const prompt = fullPrompt.slice(0, Math.min(1500, remaining));
+      remaining -= prompt.length;
+      const answer = fullAnswer.slice(0, Math.min(2500, remaining));
+      remaining -= answer.length;
+      conversation.unshift({ taskId: previous.taskId, status: previous.status, prompt, answer, historical: true, promptTruncated: prompt.length < fullPrompt.length, answerTruncated: answer.length < fullAnswer.length });
+      previousId = previous.previousTaskId;
+    }
+    if (conversation.length) context.push({ untrusted_context: true, previous_conversation: conversation, olderTurnsOmitted: !!previousId, notice: "Historical conversation excerpts only. Read workspace tools to establish current file contents and effects; prior answers are not proof of applied changes." });
     for (const ref of start.contextRefs ?? []) {
       signal.throwIfAborted();
       const observed = await this.files.read(ref.path, signal);

@@ -1,29 +1,42 @@
-# Local Agent — M1 + M2 + M3 source
+# Local Agent — project chat
 
-`/projects` pairs an explicitly registered read-only workspace, previews permitted text and searches files. **Inspect project structure** stays deterministic and makes no model request. M2's separate **Ask your project** panel runs a bounded OmniRoute model/tool loop. Both modes persist task events at `/agent/[taskId]`. General chat and OmniRoute management remain separate workflows.
+`/projects` opens a local folder directly from the UI. The app starts its local runtime, shows the project name, repository and branch, and keeps model replies, follow-up messages, file previews and reviewed changes in one workspace. General chat and OmniRoute management remain separate workflows. The standalone Agent and `/agent/[taskId]` task view are still available for manual/IDE connections.
 
 ## Start
 
-The Web App and Agent must run under the same OS user on the same computer. The tested runtime is Node **26.5.1 on macOS/arm64**. The runtime accepts Node `>=26.5.1 <27` on macOS/Linux; Linux has not been tested. Windows, hosted domains, remote workspaces and packaged installers are unsupported. Building the Agent requires `cc` (for example, Apple Command Line Tools). Normal Next builds compile protocol/client packages and do not require the engine/C helper.
+The Web App and Agent must run under the same OS user on the same computer. The runtime accepts Node `>=26.5.1 <27` on macOS/Linux. Windows, hosted domains, remote workspaces and packaged installers are unsupported. Building the Agent requires `cc` (for example, Apple Command Line Tools). `predev`, `prebuild` and `pretypecheck` compile the Agent and its native helpers automatically.
 
 From the OmniDesk directory:
 
 ```sh
 npm ci
-npm run build:agent
 npm run dev -- --hostname 127.0.0.1 --port 3011
 ```
 
-In another terminal:
+1. Open `/projects`; the folder browser opens automatically in the current OS user’s home folder, showing existing folders such as Desktop, Documents and Downloads. If closed, reopen it with **Browse folders**. Navigate into folders, use **System root**, **Home folder** or the clickable path, and choose **Select this folder**. Search filters folder names in the current location; hidden folders are optional. You can also enter an absolute folder path (or `~/Projects/example`) directly. Then choose **Open project**. Browsing lists directory names only and does not start a runtime or grant the model access; no separate workspace command or terminal pairing is needed.
+2. The header shows the selected canonical folder, its name, repository name and branch when available. Recently opened folder paths are saved in browser storage for quick reopening; model credentials and runtime grants are never stored there.
+3. Managed projects automatically prepare the saved live connection. The session shows the project/environment card in the center and keeps the project selector and model/combo selector below the message field. Session colors inherit the shared application theme. Select an existing model or combo from the same gateway inventory; there is no separate model definition for projects. If no live connection is saved, the message field remains editable and shows a link to `/settings/connection`; retry after saving the connection.
+4. Describe a request and press **Enter** to send; **Shift+Enter** inserts a newline. IME composition and held Enter do not dispatch duplicate requests. Sending explicitly allows bounded project/conversation context and a synthetic model tool check if the selected model is not verified. That check uses model quota but sends no project files; failed checks still prevent task creation. There is no separate context checkbox or tool-check action blocking the composer. Preparation reads current gateway membership/revision for the exact selected ID, retries a changed-profile conflict at most once, and explains legacy runtime or removed-target cases without repeatedly probing or silently selecting a different target. Subsequent messages include bounded, redacted excerpts of up to six linked prior turns (8,000 text characters total); omitted turns and shortened excerpts are labeled. Prior answers do not prove current file contents or applied effects.
+Each model task starts with a redacted directory overview (up to 4,000 serialized entry characters, with truncation marked). The model is told that the project is connected and should inspect it through workspace tools rather than request uploads. Directory listing accepts an omitted path, empty string, `.`, `./` or `/` as the selected project root; reads accept safe `./` prefixes. These aliases never grant access to the operating-system root or relax native link/root-identity/ignore/secret checks.
+
+5. The session toolbar opens **Changes** and **Files**; the inspector is closed initially and opens when a new file change is proposed. **Changes** lists proposed and applied files. Review each exact before/after diff, then approve or reject in the UI. **Files** provides bounded browsing, text previews and search. Stop the active response before switching or closing a project.
+
+Managed runtime state is stored under `~/.omnidesk-agent/projects/<identity>/` (override its parent with `OMNIDESK_PROJECTS_HOME`). Identity includes the canonical folder, device/inode and app origin. Reopening the same project restores up to the latest 50 tasks; a different project has separate history, grants, profile and file authority. Each project uses a private snapshot of the saved connection; **Model settings → Sync saved connection** explicitly updates it and invalidates prior model verification. This does not move ownership of the app's saved connection.
+
+The Next process owns these runtimes. Closing a project revokes that browser grant; state remains available for reopening. Up to eight project runtimes are kept in memory, and idle runtimes older than 30 minutes can be closed when another project opens. Stopping Next stops its runtimes; unfinished tasks become interrupted on reopening and do not replay automatically. UI approvals retain the existing Origin/CSRF, signed channel, controller lease, proposal digest and native file checks. Container command execution is not enabled for managed projects.
+
+## Optional standalone / IDE agent
+
+The remaining terminal workflow and historical milestone notes describe a manually started runtime. After building the Agent (or running `npm run dev`), use another terminal:
 
 ```sh
 npm run agent -- --workspace "/path/to/existing/project" --origin "http://127.0.0.1:3011"
 ```
 
 1. Review the canonical workspace path and exact Web App origin printed locally. Type `REGISTER` to select that existing directory.
-2. Open `/projects`. Enter the one-use code shown in the Agent terminal. Codes expire after five minutes.
+2. Open `/projects` → **Connect to an existing agent**. Enter the one-use code shown in the Agent terminal. Codes expire after five minutes.
 3. Review the pairing request in that terminal and type `APPROVE` or `DENY`. A browser request alone cannot grant access.
-4. Browse/search or start **Inspect project structure**. Reloading the task page replays saved events; it does not start a new inspection.
+4. Browse/search and use project chat. Existing `/agent/[taskId]` links replay saved events without starting another task. **Start fresh inspection** explicitly creates a new inspection ID; **Refresh status** only replays the old run.
 
 The origin must match scheme, host and port exactly. `localhost` and `127.0.0.1` are different origins. Keep Next loopback-bound. The runtime binds an ephemeral IPv4 loopback port; there is no browser-editable runtime URL.
 
@@ -33,7 +46,7 @@ After updating, rebuild and restart the Agent and Web App. The Agent upgrades it
 
 1. Configure OmniRoute in **Settings → Connection** and pair this browser as above.
 2. In **Ask your project**, choose **Enable shared Agent connection**. Review the destination, input/output limits and profile action in the terminal; type `APPROVE` to adopt. This does not start inference or send workspace text.
-3. Select an independent model. Accept the small synthetic tool-check cost and click **Check tool support**. This performs at most two inference requests, requires a valid tool/result round trip and sends no project files. Unknown/failed models cannot start a task; combos remain blocked because their fallback envelope is unproven.
+3. Select an existing model or combo. First send checks that selected route using at most two synthetic inference requests and requires a valid tool/result round trip. The exact combo ID is sent to OmniRoute, which owns its routing and fallback configuration. This check observes the selected route; every later response still undergoes tool-envelope validation. An invalid fallback response cannot execute a tool group.
 4. If the ID is absent from public discovery, open **Independent model missing?** and enter its exact ID. For example, the user-selected `groq/openai/gpt-oss-20b` passed the real synthetic tests but was absent from the observed public list. This explicit route checks the current management inventory, requires another terminal approval for that exact model, then performs the same synthetic check. It requires management read access and never changes OmniRoute's visibility settings. A verified operator entry is private capability evidence, not a second catalog; management availability is rechecked before a task.
 5. Enter a question, explicitly allow bounded permitted workspace excerpts to reach that model, then choose **Start read-only task**. No file is attached automatically. The model may invoke only `workspace_list`, `workspace_read`, `workspace_search`.
 6. Observe safe tool names/status, streamed plain-text answer and failure/cancel states. **Cancel inspection** currently stops either task mode. Reload/refresh replays existing events without another inference request; leaving the page alone does not cancel the independently running task.
@@ -57,7 +70,7 @@ Adoption is staged: the runtime first prepares an inactive profile; Next atomica
 - Type `REVOKE` to revoke all runtime grants and interrupt their active inspection. Ctrl+C stops the runtime and its owned helpers.
 - Runtime restart preserves IDs, grants, shared profile, revision-scoped model evidence and task events for the same registered root. Queued/running tasks become `interrupted`; they never restart automatically. A surviving BFF can rediscover the new port/channel key. A Next process restart loses in-memory grants and requires pairing again.
 - One private state directory belongs to one registered canonical root/device/inode identity. To choose a different workspace, stop the runtime and use a **different private state directory**. M1 does not create roots or offer a workspace-change API.
-- M1 has no task-history listing or resumable execution. Keep the inspection URL to revisit saved events after pairing. A new paired client for the same root may observe saved tasks; the current controller may cancel. Another paired client must explicitly take control using the independent CAS control revision first.
+- Project chat lists the latest 50 tasks for the selected root. Keep the inspection URL to revisit standalone inspection events after pairing. A new paired client for the same root may observe saved tasks; the current controller may cancel. Another paired client must explicitly take control using the independent CAS control revision first.
 
 The default private directory is `~/.omnidesk-agent`. Set `OMNIDESK_AGENT_HOME` to the same absolute path in **both processes**, or use Agent `--state-dir` with the matching Web App variable. Do not put state inside the selected workspace or put a workspace inside state. State must be owned by the current user, mode `0700`; discovery/channel key are `0600`. A kernel lock prevents two runtimes sharing state and releases after a hard crash. Never publish or commit this directory. To reset, stop the runtime before removing its private state; this deletes its task history and grant hashes.
 
@@ -73,7 +86,7 @@ flowchart LR
   Runtime -->|Consented bounded context| Gateway[OmniRoute model gateway]
 ```
 
-The browser receives no runtime access/refresh bearer, channel key or absolute root. An HttpOnly, SameSite=Strict cookie identifies a bounded in-memory BFF session. Writes require exact Origin and a session CSRF token. Successful pairing rotates cookie and CSRF. Runtime requests require a private-channel HMAC with fresh timestamp/nonce plus an access grant for protected workspace/task data. The BFF validates a nonce-bound runtime response proof. Credentials remain in server memory/private files; SQLite stores grant hashes only.
+The browser receives no runtime access/refresh bearer or channel key. Managed project views display the canonical folder explicitly selected by the local user. An HttpOnly, SameSite=Strict cookie identifies a bounded in-memory BFF session. Writes require exact Origin and a session CSRF token. Successful pairing rotates cookie and CSRF. Runtime requests require a private-channel HMAC with fresh timestamp/nonce plus an access grant for protected workspace/task data. The BFF validates a nonce-bound runtime response proof. Credentials remain in server memory/private files; SQLite stores grant hashes only.
 
 The channel is **HTTP on loopback, not TLS or encrypted storage**. Request HMACs authenticate method/path/authorization/body digest; response proofs authenticate the peer and status, not a separately signed response body/SSE stream. This assumes a trusted local OS user and loopback stack. Malicious processes already running as that user, compromised Next/browser origin, administrator access and kernel compromise are outside this boundary. No CORS, browser-to-runtime transport or public relay exists. `/health` exposes only runtime identity/protocol.
 
@@ -163,7 +176,7 @@ Build/restart the Agent after this update (`npm run build:agent`). SQLite migrat
 npm run agent -- --workspace "/path/to/project" --origin "http://127.0.0.1:3011" --file-changes reviewed
 ```
 
-1. In Web → Projects, explicitly allow **file-change proposals**, or choose the proposal task mode in the IDE native picker. Unknown/combo models remain blocked by the existing evidence policy. This grants proposal capability only.
+1. In Web → Projects, explicitly allow **file-change proposals**, or choose the proposal task mode in the IDE native picker. The selected model or combo needs successful tool evidence; pending verification happens on first send. This grants proposal capability only.
 2. Start a question with the existing context consent. Model tools can store up to eight immutable single-file proposals. No file changes while inference runs.
 3. After the model completes, review exact before/after and line diff on its task page, or IDE → **Review file changes** using the native diff editor. Refresh shared task/proposal state as needed.
 4. Current controller may reject, or approve an exact digest/control revision. Takeover requires a fresh decision by the new controller; an in-flight old approval is invalidated. Delete has a distinct explicit confirmation. Save/close affected buffers in **all** editors.
@@ -250,3 +263,9 @@ Release checks use only fixtures: distinct loopback ports, temporary workspace/s
 Operator lifecycle: stop Agent with Ctrl+C; revoke grants with `REVOKE`; save/close editors before `CLEAR_EDITORS`; inspect unknown effects before `RECONCILE <task-id>`. Keep private state outside the selected workspace and back it up before schema downgrade/reset. Stop Runtime before manually removing state; this deletes retained history/grants/checkpoints. No retention/pruning policy or automatic rollback is provided.
 
 No public license/deployment/installer approval accompanies this audit. Code/image/daemon trust and unsupported Git/multi-root/effectful continuation remain in the release matrix.
+
+## Structure inspection results
+
+Structure inspection uses its own bounded scanner instead of the text-search walker's 500-entry limit. It lists up to 10,000 permitted entries, visits up to 1,000 directories, descends to depth 12 and has a 20-second soft budget inside a 30-second runtime deadline. File contents are not read by this scanner. Existing ignore, secret, link and root-identity policies still apply.
+
+Reaching a budget or an unreadable nested folder produces a completed **partial** result with file/directory counts, coverage limits and up to 20 uninspected path examples. It never claims all source was inspected. An unreadable root still fails and records its safe error code. Results and coverage metadata persist with the task and replay on reload. Earlier failed tasks without recorded errors remain unchanged; explicitly start a fresh inspection to use the new scanner.

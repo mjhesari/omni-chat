@@ -75,6 +75,9 @@ export interface WorkspaceView {
   id: string;
   name: string;
   readOnly: true;
+  rootPath?: string;
+  repository?: string;
+  branch?: string;
 }
 export interface AgentModelOption {
   id: string;
@@ -131,6 +134,33 @@ export function decodeContextReferences(value: unknown): ContextReference[] {
     };
   });
 }
+export type InspectionLimit = "entries" | "directories" | "depth" | "time";
+export interface InspectionSummary {
+  entryCount: number;
+  files: number;
+  directories: number;
+  visitedDirectories: number;
+  truncated: boolean;
+  limits: InspectionLimit[];
+  skippedDirectories: number;
+  skipped: { path: string; code: AgentCode }[];
+}
+export function decodeInspectionSummary(input: unknown): InspectionSummary {
+  const value = record(input);
+  for (const key of ["entryCount", "files", "directories", "visitedDirectories", "skippedDirectories"])
+    if (!Number.isSafeInteger(value[key]) || Number(value[key]) < 0) throw new AgentError("invalid_request");
+  if (Number(value.files) + Number(value.directories) !== value.entryCount || typeof value.truncated !== "boolean" ||
+    !Array.isArray(value.limits) || value.limits.length > 4 || value.limits.some((limit) => !["entries", "directories", "depth", "time"].includes(String(limit))) ||
+    !Array.isArray(value.skipped) || value.skipped.length > 20 || value.skipped.length > Number(value.skippedDirectories))
+    throw new AgentError("invalid_request");
+  for (const item of value.skipped) {
+    const skipped = record(item);
+    string(skipped.path, 1000);
+    if (typeof skipped.code !== "string" || !Object.hasOwn(ERROR_STATUS, skipped.code)) throw new AgentError("invalid_request");
+  }
+  if (!value.truncated && (value.limits.length || value.skippedDirectories)) throw new AgentError("invalid_request");
+  return value as unknown as InspectionSummary;
+}
 export interface TaskSnapshot {
   taskId: string;
   workspaceId: string;
@@ -138,6 +168,7 @@ export interface TaskSnapshot {
   revision: number;
   latestSeq: number;
   entryCount: number;
+  inspection?: InspectionSummary;
   mode: "inspect" | "read";
   controlRevision?: number;
   canControl?: boolean;
@@ -150,6 +181,7 @@ export interface TaskSnapshot {
   modelId?: string;
   profileRevision?: string;
   prompt?: string;
+  previousTaskId?: string;
   answer?: string;
 }
 export interface AgentCommand {
@@ -164,6 +196,7 @@ export interface AgentCommand {
         modelId: string;
         profileRevision: string;
         prompt: string;
+        previousTaskId?: string;
         allowWorkspaceContext: true;
         contextRefs?: ContextReference[];
         allowChangeProposals?: boolean;
@@ -203,7 +236,7 @@ export interface AgentEvent {
   body:
     | { type: "task.status"; status: TaskStatus }
     | { type: "inspection.progress"; entryCount: number }
-    | { type: "task.completed"; entryCount: number }
+    | { type: "task.completed"; entryCount: number; inspection?: InspectionSummary }
     | { type: "assistant.delta"; text: string }
     | { type: "tool.started"; callId: string; name: string }
     | { type: "tool.completed"; callId: string; name: string; ok: boolean }
@@ -228,6 +261,7 @@ export function decodeCommand(input: unknown): AgentCommand {
         "modelId",
         "profileRevision",
         "prompt",
+        "previousTaskId",
         "allowWorkspaceContext",
         "contextRefs",
         "allowChangeProposals",
@@ -246,6 +280,7 @@ export function decodeCommand(input: unknown): AgentCommand {
       string(body.modelId, 500);
       id(body.profileRevision);
       text(body.prompt, 4000);
+      if (body.previousTaskId !== undefined) id(body.previousTaskId);
       if (body.contextRefs !== undefined)
         decodeContextReferences(body.contextRefs);
       if (body.allowWorkspaceContext !== true)
@@ -312,6 +347,7 @@ export function decodeSnapshot(input: unknown): TaskSnapshot {
   )
     throw new AgentError("invalid_request");
   if (v.resumedFrom !== undefined) id(v.resumedFrom);
+  if (v.previousTaskId !== undefined) id(v.previousTaskId);
   for (const n of [v.leaseExpiresAt, v.attempt])
     if (n !== undefined && (!Number.isSafeInteger(n) || Number(n) < 0))
       throw new AgentError("invalid_request");
@@ -328,6 +364,10 @@ export function decodeSnapshot(input: unknown): TaskSnapshot {
   )
     throw new AgentError("invalid_request");
   if (v.contextRefs !== undefined) decodeContextReferences(v.contextRefs);
+  if (v.inspection !== undefined) {
+    const inspection = decodeInspectionSummary(v.inspection);
+    if (v.mode !== "inspect" || inspection.entryCount !== v.entryCount) throw new AgentError("invalid_request");
+  }
   if (v.mode === "read") {
     string(v.modelId, 500);
     id(v.profileRevision);
@@ -364,6 +404,8 @@ export function decodeEvent(input: unknown): AgentEvent {
       throw new AgentError("invalid_request");
   } else if (b.type === "inspection.progress" || b.type === "task.completed") {
     if (!Number.isSafeInteger(b.entryCount) || Number(b.entryCount) < 0)
+      throw new AgentError("invalid_request");
+    if (b.type === "task.completed" && b.inspection !== undefined && decodeInspectionSummary(b.inspection).entryCount !== b.entryCount)
       throw new AgentError("invalid_request");
   } else if (b.type === "assistant.delta") {
     if (typeof b.text !== "string" || !b.text.length || b.text.length > 64000)

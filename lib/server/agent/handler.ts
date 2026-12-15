@@ -26,6 +26,8 @@ import {
 } from "./runtime-client";
 import { readJsonBounded } from "@/lib/server/omniroute";
 import { adoptGateway } from "./profile";
+import { openProject } from "./projects";
+import { browseProjectFolders } from "./project-folders";
 const json = (value: unknown, cookie?: string) =>
   Response.json(value, {
     headers: {
@@ -48,13 +50,41 @@ export async function handleAgent(request: Request, segments: string[]) {
       const { session, cookie } = sessionFor(request, true);
       let available = false;
       try {
-        discoverRuntime();
+        discoverRuntime(session.runtimeHome);
         available = true;
       } catch {}
       return json(
-        { connected: !!session.tokens, csrf: session.csrf, available },
+        { connected: !!session.tokens, csrf: session.csrf, available, managed: !!session.runtimeHome },
         cookie,
       );
+    }
+    if (request.method === "POST" && path === "projects/directories") {
+      const { session } = sessionFor(request);
+      requireCsrf(request, session);
+      return json(await browseProjectFolders(await input(request), request.signal));
+    }
+    if (request.method === "POST" && path === "projects/open") {
+      const { session } = sessionFor(request);
+      requireCsrf(request, session);
+      const value = await input(request);
+      exact(value, ["path"]);
+      if (session.projectOpening) throw new AgentError("busy");
+      session.projectOpening = true;
+      try {
+        // A selection cannot abandon a live task in another tab of this session.
+        if (session.tokens) {
+          try {
+            const current = record(await nativeJson(await sessionRequest(session, "/v1/workspaces")));
+            for (const workspace of Array.isArray(current.workspaces) ? current.workspaces : []) {
+              const rows = record(await nativeJson(await sessionRequest(session, "/v1/tasks?" + new URLSearchParams({ workspaceId: id(record(workspace).id) }))));
+              if (Array.isArray(rows.tasks) && rows.tasks.some((task) => ["queued", "running"].includes(String(record(task).status)))) throw new AgentError("busy");
+            }
+          } catch (error) {
+            if (!(error instanceof AgentError) || !["unauthorized", "unavailable"].includes(error.code)) throw error;
+          }
+        }
+        return json(await openProject(session, string(value.path, 4096)), rotateSession(session));
+      } finally { session.projectOpening = false; }
     }
     if (request.method === "POST" && path === "pairing/redeem") {
       const { session } = sessionFor(request);
@@ -75,11 +105,14 @@ export async function handleAgent(request: Request, segments: string[]) {
       );
       session.runtimeId = destination.runtimeId;
       session.runtimeUrl = destination.url;
+      session.runtimeHome = undefined;
+      session.project = undefined;
       return json({ connected: true }, rotateSession(session));
     }
     const session = requireAgentSession(request);
     if (request.method === "POST") {
       requireCsrf(request, session);
+      if (session.projectOpening) throw new AgentError("busy");
       if (path === "gateway/adopt") {
         const value = await input(request);
         exact(value, ["revision"]);
@@ -227,10 +260,10 @@ export async function handleAgent(request: Request, segments: string[]) {
         ),
       );
     }
-    if (path === "workspaces")
-      return json(
-        await nativeJson(await sessionRequest(session, "/v1/workspaces")),
-      );
+    if (path === "workspaces") {
+      const value = record(await nativeJson(await sessionRequest(session, "/v1/workspaces")));
+      return json({ ...value, workspaces: Array.isArray(value.workspaces) ? value.workspaces.map((workspace) => ({ ...record(workspace), ...session.project })) : [] });
+    }
     if (["tree", "file", "search"].includes(path)) {
       const selected = new URLSearchParams();
       for (const key of query.keys()) {

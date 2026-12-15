@@ -12,6 +12,7 @@ import type { ChangeService } from "./changes/service.js";
 import { hash } from "./auth/grants.js";
 import type { Store } from "./storage/sqlite.js";
 import type { WorkspaceFiles } from "./workspace/files.js";
+import { inspectWorkspace } from "./workspace/inspection.js";
 import type { GatewayService } from "./model/gateway.js";
 export class AgentRuntime {
   readonly recovery: RecoveryService;
@@ -171,6 +172,7 @@ export class AgentRuntime {
         modelId: previous.modelId!,
         profileRevision: previous.profileRevision!,
         prompt: previous.prompt!,
+        ...(previous.previousTaskId ? { previousTaskId: previous.previousTaskId } : {}),
         allowWorkspaceContext: true,
         ...(previous.contextRefs ? { contextRefs: previous.contextRefs } : {}),
       });
@@ -235,6 +237,11 @@ export class AgentRuntime {
           | undefined;
         if (command.body.mode === "read") {
           if (!this.gateway) throw new AgentError("model_unverified");
+          if (command.body.previousTaskId) {
+            const previous = this.task(command.body.previousTaskId);
+            if (previous.workspaceId !== this.workspaceId || previous.mode !== "read") throw new AgentError("forbidden");
+            if (["queued", "running"].includes(previous.status)) throw new AgentError("busy");
+          }
           details = this.gateway.validate(command.body);
         }
         taskId = this.store.create(this.workspaceId, actor, details);
@@ -359,6 +366,7 @@ export class AgentRuntime {
           modelId: task.modelId!,
           profileRevision: task.profileRevision!,
           prompt: task.prompt!,
+          ...(task.previousTaskId ? { previousTaskId: task.previousTaskId } : {}),
           allowWorkspaceContext: true,
           allowChangeProposals: task.allowChangeProposals,
           allowCommandProposals: task.allowCommandProposals,
@@ -418,44 +426,27 @@ export class AgentRuntime {
   private async inspect(taskId: string, controller: AbortController) {
     const timeout = setTimeout(() => {
       controller.abort();
-      if (["queued", "running"].includes(this.task(taskId).status))
+      if (["queued", "running"].includes(this.task(taskId).status)) {
+        this.store.append(taskId, { type: "task.error", code: "limit_exceeded" });
         this.store.status(taskId, "interrupted");
+      }
     }, 30000);
     try {
       if (controller.signal.aborted) return;
       this.store.status(taskId, "running");
-      let count = 0;
-      for await (const entry of this.files.walk(controller.signal)) {
-        if (!entry.path) continue;
+      const inspection = await inspectWorkspace(this.files, controller.signal, (count) => {
         if (controller.signal.aborted) return;
-        count++;
-        if (count % 10 === 0)
-          this.store.transaction(() => {
-            this.store.db
-              .prepare(
-                "UPDATE tasks SET count=?,revision=revision+1 WHERE id=?",
-              )
-              .run(count, taskId);
-            this.store.append(taskId, {
-              type: "inspection.progress",
-              entryCount: count,
-            });
-          });
-      }
-      if (controller.signal.aborted) return;
-      this.store.transaction(() => {
-        this.store.db
-          .prepare(
-            "UPDATE tasks SET status='completed',count=?,revision=revision+1 WHERE id=?",
-          )
-          .run(count, taskId);
-        this.store.append(taskId, {
-          type: "task.completed",
-          entryCount: count,
+        this.store.transaction(() => {
+          this.store.db.prepare("UPDATE tasks SET count=?,revision=revision+1 WHERE id=?").run(count, taskId);
+          this.store.append(taskId, { type: "inspection.progress", entryCount: count });
         });
       });
-    } catch {
-      if (!controller.signal.aborted) this.store.status(taskId, "failed");
+      if (!controller.signal.aborted) this.store.completeInspection(taskId, inspection);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        this.store.append(taskId, { type: "task.error", code: error instanceof AgentError ? error.code : "unavailable" });
+        this.store.status(taskId, "failed");
+      }
     } finally {
       clearTimeout(timeout);
       this.running.delete(taskId);

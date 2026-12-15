@@ -1,6 +1,8 @@
 import type { ToolPort } from "@omnidesk/agent-engine";
-import { AgentError } from "@omnidesk/agent-protocol";
+import { AgentError, type TreeEntry } from "@omnidesk/agent-protocol";
 import type { WorkspaceFiles } from "../workspace/files.js";
+import { normalizeReadPath } from "../workspace/files.js";
+import path from "node:path";
 export function redactor(secrets: string[]) {
   return (input: string) => {
     let text = input;
@@ -9,6 +11,22 @@ export function redactor(secrets: string[]) {
     return text
       .replace(/\b(?:sk-|oma_)[A-Za-z0-9_-]{8,}\b/g, "[redacted]")
       .replace(/Bearer\s+[^\s"<>]+/gi, "Bearer [redacted]");
+  };
+}
+export async function workspaceOverview(files: WorkspaceFiles, redact: (text: string) => string, signal: AbortSignal) {
+  const entries = await files.tree("", signal);
+  const selected: TreeEntry[] = [];
+  for (const entry of entries) {
+    const next = { ...entry, path: redact(entry.path), name: redact(entry.name) };
+    if (JSON.stringify([...selected, next]).length > 4000) break;
+    selected.push(next);
+  }
+  return {
+    untrusted_context: true,
+    workspaceName: redact(path.basename(files.root.path)),
+    source: { kind: "workspace-directory", path: "." },
+    entries: selected,
+    truncated: selected.length < entries.length,
   };
 }
 export function workspaceTools(
@@ -34,10 +52,11 @@ export function workspaceTools(
         return propose(args, signal);
       }
       if (name === "workspace_list") {
-        const entries = await files.tree(args.path ?? "", signal);
+        const relative = normalizeReadPath(args.path ?? "", true);
+        const entries = await files.tree(relative, signal);
         return {
           untrusted_context: true,
-          source: { kind: "workspace-directory", path: args.path ?? "" },
+          source: { kind: "workspace-directory", path: relative || "." },
           entries: entries.slice(0, 100),
           truncated: entries.length > 100,
         };

@@ -6,10 +6,25 @@ export function useAgentError() {
   return useCallback((error: unknown) => {
     const code =
       error && typeof error === "object" && "code" in error ? error.code : "";
+    if (code === "runtime_outdated")
+      return t(
+        "عامل محلی هنوز نسخهٔ قدیمی را اجرا می‌کند. سرور OmniDesk را دوباره راه‌اندازی کن و پروژه را از پروژه‌های اخیر باز کن.",
+        "The local agent is still running an older version. Restart the OmniDesk server and reopen the project from recent projects.",
+      );
+    if (code === "target_unavailable")
+      return t(
+        "مدل یا کامبوی انتخاب‌شده دیگر در فهرست این اتصال نیست. فهرست را تازه‌سازی و دوباره انتخاب کن.",
+        "The selected model or combo is no longer available on this connection. Refresh the inventory and select it again.",
+      );
+    if (code === "connection_not_ready")
+      return t(
+        "اتصال مدل این پروژه آماده نیست. اتصال ذخیره‌شده را همگام‌سازی کن و دوباره پیام را بفرست.",
+        "This project's model connection is not ready. Sync the saved connection and send again.",
+      );
     if (code === "invalid_request")
       return t(
-        "اطلاعات درخواست معتبر نیست؛ اتصال ذخیره‌شده، شناسهٔ مدل و پرسش را بررسی کن.",
-        "The request is invalid. Check the saved connection, model ID and question.",
+        "اطلاعات درخواست معتبر نیست؛ مسیر کامل پوشهٔ موجود، اتصال ذخیره‌شده، شناسهٔ مدل و پیام را بررسی کن.",
+        "The request is invalid. Check the full path to an existing folder, saved connection, model ID and message.",
       );
     if (code === "model_unverified")
       return t(
@@ -43,8 +58,8 @@ export function useAgentError() {
         )
       : code === "unauthorized"
         ? t(
-            "نشست اتصال پایان یافته؛ دوباره جفت‌سازی کنید.",
-            "Your session has expired. Pair again.",
+            "نشست اتصال پایان یافته؛ پروژه را دوباره باز کن یا عامل را متصل کن.",
+            "Your session has expired. Reopen the project or reconnect the agent.",
           )
         : code === "busy"
           ? t("یک بررسی دیگر در حال اجراست.", "Another inspection is running.")

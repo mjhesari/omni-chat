@@ -9,6 +9,7 @@ import {
 } from "@omnidesk/agent-client";
 import type { AgentSession } from "./session";
 import { clearSession } from "./session";
+import { touchProject } from "./projects";
 export { nativeRequest, nativeJson, decodeTokens };
 export async function sessionRequest(
   session: AgentSession,
@@ -18,7 +19,8 @@ export async function sessionRequest(
 ) {
   if (!session.tokens || !session.runtimeId || !session.runtimeUrl)
     throw new AgentError("unauthorized");
-  const target = discoverRuntime();
+  const target = discoverRuntime(session.runtimeHome);
+  if (session.runtimeHome) touchProject(session.runtimeHome);
   if (target.runtimeId !== session.runtimeId) {
     clearSession(session);
     throw new AgentError("unauthorized");

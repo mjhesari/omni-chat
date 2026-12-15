@@ -15,6 +15,9 @@ export interface AgentSession {
   };
   runtimeId?: string;
   runtimeUrl?: string;
+  runtimeHome?: string;
+  project?: { rootPath: string; repository?: string; branch?: string };
+  projectOpening?: boolean;
   refresh?: Promise<void>;
 }
 const COOKIE = "omnidesk-agent-session";
@@ -88,6 +91,8 @@ export function clearSession(session: AgentSession) {
   session.tokens = undefined;
   session.runtimeId = undefined;
   session.runtimeUrl = undefined;
+  session.runtimeHome = undefined;
+  session.project = undefined;
 }
 export function resetAgentSessionsForTests() {
   sessions.clear();
